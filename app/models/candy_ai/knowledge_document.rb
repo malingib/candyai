@@ -18,7 +18,33 @@ class CandyAI::KnowledgeDocument < ApplicationRecord
   scope :active, -> { where(status: 'active') }
   scope :for_inbox, ->(inbox) { where(inbox: [nil, inbox]) }
 
+  before_save :clear_stale_embedding, if: :embedding_source_changed?
+  after_commit :enqueue_embedding, on: [:create, :update], if: :embedding_refresh_required?
+
   def archive!
     update!(status: 'archived')
+  end
+
+  private
+
+  def embedding_source_changed?
+    will_save_change_to_title? || will_save_change_to_content?
+  end
+
+  def clear_stale_embedding
+    self.embedding = nil
+    self.embedding_model = nil
+    self.embedding_generated_at = nil
+  end
+
+  def embedding_refresh_required?
+    return false unless status == 'active'
+
+    saved_change_to_title? || saved_change_to_content? ||
+      (saved_change_to_status? && embedding.blank?)
+  end
+
+  def enqueue_embedding
+    CandyAI::KnowledgeEmbeddingJob.perform_later(id)
   end
 end
