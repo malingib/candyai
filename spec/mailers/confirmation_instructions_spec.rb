@@ -46,8 +46,8 @@ RSpec.describe 'Devise::Mailer' do
     end
 
     it 'sends a confirmation link' do
-      expect(mail.body).to include("app/auth/confirmation?confirmation_token=#{confirmable_user.confirmation_token}")
-      expect(mail.body).not_to include('app/auth/password/edit')
+      expect(mail_body).to include("app/auth/confirmation?confirmation_token=#{confirmable_user.confirmation_token}")
+      expect(mail_body).not_to include('app/auth/password/edit')
     end
 
     it 'does not render the agent notification preferences footer' do
@@ -81,8 +81,8 @@ RSpec.describe 'Devise::Mailer' do
 
         expect(confirmation_body).to include('Confirm your new email address')
         expect(confirmation_body).to include('New email')
-        expect(confirmation_mail.body).to include('app/auth/confirmation?confirmation_token')
-        expect(confirmation_mail.body).not_to include('app/auth/password/edit')
+        expect(confirmation_body).to include('app/auth/confirmation?confirmation_token')
+        expect(confirmation_body).not_to include('app/auth/password/edit')
         expect(confirmable_user.unconfirmed_email.blank?).to be false
       end
     end
