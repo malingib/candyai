@@ -8,6 +8,7 @@ on:
       - candyai/no-ungrounded-autoreplies
     paths:
       - Gemfile.lock
+      - .github/workflows/autocorrect-strong-params.yml
 
 concurrency:
   group: strong-params-autocorrect-${{ github.ref }}
