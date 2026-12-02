@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - candyai/implementation-hardening
+      - candyai/no-ungrounded-autoreplies
     paths:
       - Gemfile
       - app/dashboards/account_user_dashboard.rb
@@ -30,7 +31,7 @@ jobs:
           ruby-version: '3.4.12'
       - name: Resolve and validate dependency graph
         run: |
-          bundle update rails administrate rails-i18n administrate-field-active_storage --conservative
+          bundle update rails administrate rails-i18n administrate-field-active_storage msgpack omniauth puma rack-protection websocket-driver --conservative
           bundle check
           ruby -e "lock = File.read('Gemfile.lock'); abort 'Rails lockfile is not 8.1.4.1' unless lock.match?(/^    rails \(8\.1\.4\.1\)$/)"
       - name: Commit resolved lockfile
