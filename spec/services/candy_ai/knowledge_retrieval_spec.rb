@@ -68,6 +68,33 @@ RSpec.describe CandyAI::KnowledgeRetrieval do
     expect(context.length).to be <= described_class::MAX_CONTEXT_CHARS
   end
 
+  it 'uses semantic similarity when lexical terms do not overlap' do
+    semantic_match = CandyAI::KnowledgeDocument.create!(
+      account: account,
+      title: 'Delivery schedule',
+      content: 'Packages are usually delivered within two business days.'
+    )
+    unrelated = CandyAI::KnowledgeDocument.create!(
+      account: account,
+      title: 'Office locations',
+      content: 'Our offices are located in Nairobi and Mombasa.'
+    )
+    query_vector = Array.new(CandyAI::KnowledgeEmbedding::DIMENSIONS, 0.0)
+    semantic_vector = query_vector.dup
+    semantic_vector[0] = 1.0
+    unrelated_vector = query_vector.dup
+    unrelated_vector[1] = 1.0
+    semantic_match.update!(embedding: semantic_vector, embedding_model: 'test-embeddings')
+    unrelated.update!(embedding: unrelated_vector, embedding_model: 'test-embeddings')
+    allow(CandyAI::KnowledgeEmbedding).to receive(:generate).and_return(
+      { vector: query_vector, model: 'test-embeddings' }
+    )
+
+    results = described_class.search(account: account, query: 'shipping timetable')
+
+    expect(results.first.document).to eq(semantic_match)
+  end
+
   it 'returns no results for queries without searchable terms' do
     CandyAI::KnowledgeDocument.create!(
       account: account, title: 'Refund policy', content: 'Customers can request a refund.'
