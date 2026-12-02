@@ -35,7 +35,7 @@ class Api::V1::Accounts::DashboardAppsController < Api::V1::Accounts::BaseContro
   def permitted_payload
     params.expect(
       dashboard_app: [:title,
-                      { content: [:url, :type] }]
+                      { content: [[:url, :type]] }]
     )
   end
 
