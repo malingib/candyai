@@ -141,7 +141,7 @@ class CandyAI::RespondToMessageJob < ApplicationJob
   end
 
   def assigned_to_bot?(conversation)
-    conversation.ai_assignee_type == 'AgentBot' && conversation.ai_assignee_id == bot_id
+    conversation.ai_assignee_type == 'AgentBot' && conversation.assignee_agent_bot_id == bot_id
   end
 
   def latest_customer_message?(conversation, message)
