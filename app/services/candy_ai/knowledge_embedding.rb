@@ -19,6 +19,14 @@ class CandyAI::KnowledgeEmbedding
     return unless api_key
 
     model = ENV.fetch('CANDY_AI_EMBEDDING_MODEL', DEFAULT_MODEL)
+    payload = request_embedding(text, api_key, model)
+    normalize_embedding(payload, model)
+  rescue StandardError => e
+    Rails.logger.warn("[CandyAI] Embedding generation unavailable (#{e.class.name})")
+    nil
+  end
+
+  def self.request_embedding(text, api_key, model)
     uri = embeddings_uri
     request = Net::HTTP::Post.new(uri)
     request['Authorization'] = "Bearer #{api_key}"
@@ -38,18 +46,20 @@ class CandyAI::KnowledgeEmbedding
       return
     end
 
-    payload = JSON.parse(response.body)
+    JSON.parse(response.body)
+  end
+  private_class_method :request_embedding
+
+  def self.normalize_embedding(payload, fallback_model)
     vector = payload.dig('data', 0, 'embedding')
     unless valid_vector?(vector)
       Rails.logger.warn('[CandyAI] Embedding provider returned an unexpected vector shape')
       return
     end
 
-    { vector: vector, model: payload['model'].presence || model }
-  rescue StandardError => e
-    Rails.logger.warn("[CandyAI] Embedding generation unavailable (#{e.class.name})")
-    nil
+    { vector: vector, model: payload['model'].presence || fallback_model }
   end
+  private_class_method :normalize_embedding
 
   def self.embeddings_uri
     base_url = ENV.fetch('CANDYAI_AI_BASE_URL', 'https://api.openai.com/v1')
