@@ -67,6 +67,9 @@ jobs:
       - name: Seed database
         run: bundle exec rake db:schema:load
 
+      - name: Run pending migrations
+        run: bundle exec rake db:migrate
+
       - name: Run MFA-related backend tests
         run: |
           bundle exec rspec \
