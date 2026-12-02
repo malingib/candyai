@@ -66,6 +66,7 @@ class CandyAI::RespondToMessageJob < ApplicationJob
       next false unless conversation.pending?
       next false unless assigned_to_bot?(conversation)
       next false unless latest_customer_message?(conversation, message)
+      next false if response_already_delivered?(conversation, message)
 
       conversation.waiting_since ||= Time.current
       conversation.ai_assignee = nil
