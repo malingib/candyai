@@ -38,7 +38,6 @@ const initializeAccountSuspensionForm = () => {
 
 document.addEventListener('DOMContentLoaded', initializeAccountSuspensionForm);
 
-
 const initializeSecretFields = () => {
   document.querySelectorAll('.cell-data__secret-field').forEach(field => {
     const text = field.querySelector('[data-secret-masked]');
