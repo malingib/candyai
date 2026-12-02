@@ -50,7 +50,7 @@ jobs:
 
       - name: Set Chatwoot edition
         run: |
-          echo -en '\\nENV CW_EDITION="ce"' >> docker/Dockerfile
+          echo -en '\nENV CW_EDITION="ce"' >> docker/Dockerfile
 
       - name: Verify Community Edition build context
         shell: bash
