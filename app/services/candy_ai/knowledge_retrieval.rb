@@ -54,36 +54,44 @@ class CandyAI::KnowledgeRetrieval
   private
 
   def semantic_search
-    # Avoid an embedding API call until this account/inbox has vectorized data.
-    return [] unless searchable_documents.where.not(embedding: nil).exists?
+    vectorized = searchable_documents.where.not(embedding: nil)
+    return [] unless vectorized.exists?
 
     embedding = CandyAI::KnowledgeEmbedding.generate(@query)
     return [] unless embedding
 
-    compatible_documents = searchable_documents.where.not(embedding: nil).where(embedding_model: embedding.fetch(:model))
-    return [] unless compatible_documents.exists?
+    compatible = vectorized.where(embedding_model: embedding.fetch(:model))
+    return [] unless compatible.exists?
 
-    relation = CandyAI::KnowledgeDocument.nearest_neighbors(
-      :embedding, embedding.fetch(:vector), distance: :cosine
-    ).merge(compatible_documents).limit(@limit)
-
-    relation.to_a.each_with_index.map do |document, index|
-      Result.new(document, 1.0 / (RECIPROCAL_RANK_CONSTANT + index + 1))
-    end
+    rank_semantic_documents(compatible, embedding.fetch(:vector))
   rescue StandardError => e
     Rails.logger.warn("[CandyAI] Semantic retrieval unavailable (#{e.class.name})")
     []
+  end
+
+  def rank_semantic_documents(documents, vector)
+    nearest = CandyAI::KnowledgeDocument.nearest_neighbors(
+      :embedding, vector, distance: :cosine
+    ).merge(documents).limit(@limit)
+
+    reciprocal_rank(nearest.to_a)
   end
 
   def lexical_search
     terms = search_terms
     return [] if terms.empty?
 
-    searchable_documents.filter_map do |document|
+    ranked = searchable_documents.filter_map do |document|
       score = lexical_score(document, terms)
       Result.new(document, score) if score.positive?
-    end.sort_by { |result| -result.score }.first(@limit).each_with_index.map do |result, index|
-      Result.new(result.document, 1.0 / (RECIPROCAL_RANK_CONSTANT + index + 1))
+    end.sort_by { |result| -result.score }.first(@limit)
+
+    reciprocal_rank(ranked.map(&:document))
+  end
+
+  def reciprocal_rank(documents)
+    documents.each_with_index.map do |document, index|
+      Result.new(document, 1.0 / (RECIPROCAL_RANK_CONSTANT + index + 1))
     end
   end
 
