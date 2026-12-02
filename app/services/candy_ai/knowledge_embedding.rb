@@ -72,7 +72,7 @@ class CandyAI::KnowledgeEmbedding
   private_class_method :embeddings_uri
 
   def self.valid_vector?(vector)
-    vector.is_a?(Array) && vector.length == DIMENSIONS && vector.all? { |value| value.is_a?(Numeric) }
+    vector.is_a?(Array) && vector.length == DIMENSIONS && vector.all?(Numeric)
   end
   private_class_method :valid_vector?
 end

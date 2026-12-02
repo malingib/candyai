@@ -89,8 +89,8 @@ class Api::V1::Accounts::CompaniesController < Api::V1::Accounts::EnterpriseAcco
                 :domain,
                 :description,
                 :avatar,
-                {additional_attributes: {},
-                 custom_attributes: {}}]
+                { additional_attributes: {},
+                  custom_attributes: {} }]
     )
   end
 

@@ -27,7 +27,7 @@ class Api::V1::Accounts::AgentCapacityPoliciesController < Api::V1::Accounts::En
     params.expect(
       agent_capacity_policy: [:name,
                               :description,
-                              {exclusion_rules: [:exclude_older_than_hours, { excluded_labels: [] }]}]
+                              { exclusion_rules: [:exclude_older_than_hours, { excluded_labels: [] }] }]
     )
   end
 

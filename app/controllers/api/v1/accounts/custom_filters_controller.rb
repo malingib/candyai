@@ -43,7 +43,7 @@ class Api::V1::Accounts::CustomFiltersController < Api::V1::Accounts::BaseContro
     params.expect(
       custom_filter: [:name,
                       :filter_type,
-                      {query: {}}]
+                      { query: {} }]
     )
   end
 

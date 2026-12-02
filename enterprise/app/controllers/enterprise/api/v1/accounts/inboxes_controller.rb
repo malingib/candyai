@@ -96,7 +96,7 @@ module Enterprise::Api::V1::Accounts::InboxesController
 
     voice_params = params.expect(
       channel: [:phone_number, :provider,
-                {provider_config: [:account_sid, :auth_token, :api_key_sid, :api_key_secret]}]
+                { provider_config: [:account_sid, :auth_token, :api_key_sid, :api_key_secret] }]
     )
     config = voice_params[:provider_config] || {}
 

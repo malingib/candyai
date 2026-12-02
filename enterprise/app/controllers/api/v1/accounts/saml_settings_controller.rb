@@ -41,7 +41,7 @@ class Api::V1::Accounts::SamlSettingsController < Api::V1::Accounts::BaseControl
                       :certificate,
                       :idp_entity_id,
                       :sp_entity_id,
-                      {role_mappings: {}}]
+                      { role_mappings: {} }]
     )
   end
 
