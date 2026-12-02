@@ -53,7 +53,7 @@ class CandyAI::KnowledgeRetrieval
 
     relation = CandyAI::KnowledgeDocument.nearest_neighbors(
       :embedding, embedding.fetch(:vector), distance: :cosine
-    ).merge(searchable_documents).limit(@limit)
+    ).merge(searchable_documents.where.not(embedding: nil)).limit(@limit)
 
     # Neighbor returns records in ascending cosine distance order. Preserve
     # that order rather than recomputing or exposing provider-specific scores.
