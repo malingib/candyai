@@ -6,6 +6,8 @@ class CandyAI::KnowledgeDocument < ApplicationRecord
   belongs_to :account
   belongs_to :inbox, optional: true
 
+  has_neighbors :embedding
+
   SOURCES = %w[text url].freeze
   STATUSES = %w[active archived].freeze
 
