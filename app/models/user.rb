@@ -170,6 +170,12 @@ class User < ApplicationRecord
     mutations_from_database.changed?('email')
   end
 
+  # devise_token_auth overrides this hook to false, which bypasses Devise's
+  # reconfirmation callback for confirmed users changing their email.
+  def devise_will_save_change_to_email?
+    will_save_change_to_email?
+  end
+
   def self.from_email(email)
     find_by(email: email&.downcase)
   end
