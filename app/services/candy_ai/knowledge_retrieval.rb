@@ -60,9 +60,12 @@ class CandyAI::KnowledgeRetrieval
     embedding = CandyAI::KnowledgeEmbedding.generate(@query)
     return [] unless embedding
 
+    compatible_documents = searchable_documents.where.not(embedding: nil).where(embedding_model: embedding.fetch(:model))
+    return [] unless compatible_documents.exists?
+
     relation = CandyAI::KnowledgeDocument.nearest_neighbors(
       :embedding, embedding.fetch(:vector), distance: :cosine
-    ).merge(searchable_documents.where.not(embedding: nil)).limit(@limit)
+    ).merge(compatible_documents).limit(@limit)
 
     relation.to_a.each_with_index.map do |document, index|
       Result.new(document, 1.0 / (RECIPROCAL_RANK_CONSTANT + index + 1))
