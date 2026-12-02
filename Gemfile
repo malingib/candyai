@@ -62,7 +62,7 @@ gem 'image_processing'
 gem 'aws-actionmailbox-ses', '~> 0'
 
 ##-- gems for database --#
-gem 'groupdate'
+gem 'groupdate', '>= 6.5.0'
 gem 'pg'
 gem 'redis'
 gem 'redis-namespace'
