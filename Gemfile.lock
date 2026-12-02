@@ -1083,7 +1083,7 @@ DEPENDENCIES
   google-cloud-dialogflow-v2 (>= 0.24.0)
   google-cloud-storage (>= 1.48.0)
   google-cloud-translate-v3 (>= 0.7.0)
-  groupdate
+  groupdate (>= 6.5.0)
   grpc
   haikunator
   hairtrigger
