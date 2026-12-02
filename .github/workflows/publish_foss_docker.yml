@@ -41,7 +41,7 @@ jobs:
       - name: Prepare
         run: |
           platform=${{ matrix.platform }}
-          echo "PLATFORM_PAIR=${platform//\//-}" >> $GITHUB_ENV
+          echo "PLATFORM_PAIR=${platform//\\//-}" >> $GITHUB_ENV
 
       - name: Strip enterprise code
         run: |
@@ -50,11 +50,28 @@ jobs:
 
       - name: Set Chatwoot edition
         run: |
-          echo -en '\nENV CW_EDITION="ce"' >> docker/Dockerfile
+          echo -en '\\nENV CW_EDITION="ce"' >> docker/Dockerfile
+
+      - name: Verify Community Edition build context
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -e enterprise || -e spec/enterprise ]]; then
+            echo "::error::Enterprise source or specs remain in the Community Edition build context."
+            exit 1
+          fi
+
+          if ! grep -Fq 'ENV CW_EDITION="ce"' docker/Dockerfile; then
+            echo "::error::Community Edition marker is missing from docker/Dockerfile."
+            exit 1
+          fi
+
+          echo "Community Edition build-context checks passed."
 
       - name: Set Docker Tags
         run: |
-          SANITIZED_REF=$(echo "$GIT_REF" | sed 's/\//-/g')
+          SANITIZED_REF=$(echo "$GIT_REF" | sed 's/\\//-/g')
           if [ "${{ github.ref_name }}" = "master" ]; then
             echo "DOCKER_TAG=${DOCKER_REPO}:latest-ce" >> $GITHUB_ENV
           else
@@ -124,25 +141,25 @@ jobs:
         env:
           GIT_REF: ${{ github.head_ref || github.ref_name }}
         run: |
-          SANITIZED_REF=$(echo "$GIT_REF" | sed 's/\//-/g')
+          SANITIZED_REF=$(echo "$GIT_REF" | sed 's/\\//-/g')
           if [ "${{ github.ref_name }}" = "master" ]; then
             TAG="${DOCKER_REPO}:latest-ce"
           else
             TAG="${DOCKER_REPO}:${SANITIZED_REF}-ce"
           fi
-          
-          docker buildx imagetools create -t $TAG \
+
+          docker buildx imagetools create -t $TAG \\
             $(printf '${{ env.DOCKER_REPO }}@sha256:%s ' *)
 
       - name: Inspect image
         env:
           GIT_REF: ${{ github.head_ref || github.ref_name }}
         run: |
-          SANITIZED_REF=$(echo "$GIT_REF" | sed 's/\//-/g')
+          SANITIZED_REF=$(echo "$GIT_REF" | sed 's/\\//-/g')
           if [ "${{ github.ref_name }}" = "master" ]; then
             TAG="${DOCKER_REPO}:latest-ce"
           else
             TAG="${DOCKER_REPO}:${SANITIZED_REF}-ce"
           fi
-          
+
           docker buildx imagetools inspect $TAG
