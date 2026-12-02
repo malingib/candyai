@@ -156,11 +156,7 @@ class CandyAI::RespondToMessageJob < ApplicationJob
   end
 
   def response_already_delivered?(conversation, message)
-    conversation.messages.exists?(
-      message_type: 'outgoing',
-      sender_type: 'AgentBot',
-      sender_id: bot_id,
-      "content_attributes ->> 'candy_ai_source_message_id'": message.id.to_s
-    )
+    conversation.messages.where(message_type: 'outgoing', sender_type: 'AgentBot', sender_id: bot_id)
+                .exists?(["content_attributes ->> 'candy_ai_source_message_id' = ?", message.id.to_s])
   end
 end
