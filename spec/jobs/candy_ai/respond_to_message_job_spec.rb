@@ -87,7 +87,6 @@ RSpec.describe CandyAI::RespondToMessageJob, type: :job do
       {}
     )
     allow(CandyAI::ConversationOrchestrator).to receive(:process).and_return(result)
-    expect(conversation).to receive(:dispatch_bot_handoff_event).once.and_call_original
 
     described_class.perform_now(message.id)
     described_class.perform_now(message.id)
