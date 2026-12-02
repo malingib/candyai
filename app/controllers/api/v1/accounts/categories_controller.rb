@@ -48,12 +48,12 @@ class Api::V1::Accounts::CategoriesController < Api::V1::Accounts::BaseControlle
   end
 
   def related_categories_records
-    @portal.categories.where(id: params[:category][:related_category_ids])
+    @portal.categories.where(id: category_params[:related_category_ids] || [])
   end
 
   def category_params
     params.expect(
-      category: [:name, :description, :position, :slug, :locale, :icon, :icon_color, :parent_category_id, :associated_category_id]
+      category: [:name, :description, :position, :slug, :locale, :icon, :icon_color, :parent_category_id, :associated_category_id, { related_category_ids: [] }]
     )
   end
 
