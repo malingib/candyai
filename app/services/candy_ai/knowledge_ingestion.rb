@@ -14,7 +14,7 @@ class CandyAI::KnowledgeIngestion
     raise ArgumentError, 'content is required' if content.blank?
     raise ArgumentError, 'content is too large' if content.bytesize > MAX_CONTENT_BYTES
 
-    CandyAI::KnowledgeDocument.create!(
+    document = CandyAI::KnowledgeDocument.create!(
       account: account,
       inbox: inbox,
       source_type: source_url.present? ? 'url' : 'text',
@@ -25,6 +25,8 @@ class CandyAI::KnowledgeIngestion
       status: 'active',
       last_ingested_at: Time.current
     )
+    CandyAI::KnowledgeEmbeddingJob.perform_later(document.id)
+    document
   end
 
   # rubocop:enable Metrics/ParameterLists
