@@ -70,7 +70,7 @@ class Api::V1::ProfilesController < Api::BaseController
   end
 
   def custom_attributes_params
-    params[:profile]&.permit(:phone_number) || ActionController::Parameters.new
+    params[:profile]&.permit(:phone_number) || {}
   end
 
   def password_params
