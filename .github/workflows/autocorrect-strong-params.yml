@@ -31,8 +31,8 @@ jobs:
           bundler-cache: true
       - name: Apply Rails 8 strong-parameter API corrections
         run: |
-          bundle exec rubocop --autocorrect --only Rails/StrongParametersExpect --parallel
-          bundle exec rubocop --only Rails/StrongParametersExpect --parallel
+          bundle exec rubocop --autocorrect-all --only Rails/StrongParametersExpect
+          bundle exec rubocop --only Rails/StrongParametersExpect
           git diff --check
       - name: Commit reviewed autocorrections
         run: |
