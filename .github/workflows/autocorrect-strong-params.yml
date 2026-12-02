@@ -31,6 +31,7 @@ jobs:
           bundler-cache: true
       - name: Apply Rails 8 strong-parameter API corrections
         run: |
+          # Autocorrection is intentionally serial: RuboCop parallel mode skips file writes.
           bundle exec rubocop --autocorrect-all --only Rails/StrongParametersExpect
           bundle exec rubocop --only Rails/StrongParametersExpect
           git diff --check
