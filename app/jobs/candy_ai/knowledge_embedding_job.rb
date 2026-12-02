@@ -11,11 +11,10 @@ class CandyAI::KnowledgeEmbeddingJob < ApplicationJob
     result = CandyAI::KnowledgeEmbedding.generate("#{document.title}\n\n#{document.content}")
     return unless result
 
-    document.update_columns(
+    document.update!(
       embedding: result.fetch(:vector),
       embedding_model: result.fetch(:model),
-      embedding_generated_at: Time.current,
-      updated_at: Time.current
+      embedding_generated_at: Time.current
     )
   end
 end
