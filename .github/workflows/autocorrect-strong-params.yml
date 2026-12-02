@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - candyai/implementation-hardening
+      - candyai/no-ungrounded-autoreplies
     paths:
       - Gemfile.lock
 
