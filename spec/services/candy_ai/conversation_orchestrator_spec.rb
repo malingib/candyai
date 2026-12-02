@@ -96,7 +96,7 @@ RSpec.describe CandyAI::ConversationOrchestrator do
     end
 
     it 'allows citations that match a supplied source label' do
-      allow_any_instance_of(described_class).to receive(:generate_reply).and_return(
+      allow(CandyAI::LlmGateway).to receive(:complete).and_return(
         'Refunds are available within 30 days. [Source 1]'
       )
 
@@ -107,7 +107,7 @@ RSpec.describe CandyAI::ConversationOrchestrator do
     end
 
     it 'hands off when the reply cites a source that was not supplied' do
-      allow_any_instance_of(described_class).to receive(:generate_reply).and_return(
+      allow(CandyAI::LlmGateway).to receive(:complete).and_return(
         'Refunds are available within 30 days. [Source 2]'
       )
 
@@ -131,7 +131,7 @@ RSpec.describe CandyAI::ConversationOrchestrator do
           'handoff_message' => 'I will connect you with a human agent.'
         }
       )
-      allow_any_instance_of(described_class).to receive(:generate_reply).and_return(
+      allow(CandyAI::LlmGateway).to receive(:complete).and_return(
         'Refunds are available within 30 days. [Source 2]'
       )
 
@@ -142,7 +142,7 @@ RSpec.describe CandyAI::ConversationOrchestrator do
     end
 
     it 'does not require a citation when the reply makes no source claim' do
-      allow_any_instance_of(described_class).to receive(:generate_reply).and_return(
+      allow(CandyAI::LlmGateway).to receive(:complete).and_return(
         'I can help explain the policy details.'
       )
 
