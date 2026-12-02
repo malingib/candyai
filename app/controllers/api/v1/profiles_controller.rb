@@ -70,14 +70,10 @@ class Api::V1::ProfilesController < Api::BaseController
   end
 
   def custom_attributes_params
-    params.expect(profile: [:phone_number])
+    params[:profile]&.permit(:phone_number) || ActionController::Parameters.new
   end
 
   def password_params
-    params.expect(
-      profile: [:current_password,
-                :password,
-                :password_confirmation]
-    )
+    params[:profile]&.permit(:current_password, :password, :password_confirmation) || ActionController::Parameters.new
   end
 end
