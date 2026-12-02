@@ -84,7 +84,8 @@ class CandyAI::KnowledgeRetrieval
     ranked = searchable_documents.filter_map do |document|
       score = lexical_score(document, terms)
       Result.new(document, score) if score.positive?
-    end.sort_by { |result| -result.score }.first(@limit)
+    end
+    ranked = ranked.sort_by { |result| -result.score }.first(@limit)
 
     reciprocal_rank(ranked.map(&:document))
   end
