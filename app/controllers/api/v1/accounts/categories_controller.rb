@@ -53,7 +53,18 @@ class Api::V1::Accounts::CategoriesController < Api::V1::Accounts::BaseControlle
 
   def category_params
     params.expect(
-      category: [:name, :description, :position, :slug, :locale, :icon, :icon_color, :parent_category_id, :associated_category_id, { related_category_ids: [] }]
+      category: [
+        :name,
+        :description,
+        :position,
+        :slug,
+        :locale,
+        :icon,
+        :icon_color,
+        :parent_category_id,
+        :associated_category_id,
+        { related_category_ids: [] }
+      ]
     )
   end
 
