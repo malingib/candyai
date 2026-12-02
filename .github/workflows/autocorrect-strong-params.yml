@@ -37,7 +37,7 @@ jobs:
       - name: Apply Rails 8 strong-parameter API corrections
         run: |
           # Autocorrection is intentionally serial: RuboCop parallel mode skips file writes.
-          bundle exec rubocop --autocorrect-all --only Rails/StrongParametersExpect,Layout/ArrayAlignment,Layout/HashAlignment,Layout/MultilineMethodCallIndentation,Style/HashAsLastArrayItem
+          bundle exec rubocop --autocorrect-all --only Rails/StrongParametersExpect,Layout/ArrayAlignment,Layout/HashAlignment,Layout/MultilineMethodCallIndentation,Style/HashAsLastArrayItem,Layout/SpaceInsideHashLiteralBraces,Performance/RedundantEqualityComparisonBlock
           git diff --check
       - name: Commit reviewed autocorrections
         run: |
