@@ -78,6 +78,7 @@ RSpec.describe CandyAI::ConversationOrchestrator do
       expect(result.reason).to eq('no_grounding')
     end
   end
+
   describe 'citation validation' do
     let(:message) do
       create(
@@ -89,7 +90,7 @@ RSpec.describe CandyAI::ConversationOrchestrator do
       )
     end
 
-    let(:grounding) { "[Source 1: Refund policy] Refunds are available within 30 days." }
+    let(:grounding) { '[Source 1: Refund policy] Refunds are available within 30 days.' }
 
     before do
       allow(CandyAI::GroundingContext).to receive(:for).and_return(grounding)
@@ -151,5 +152,4 @@ RSpec.describe CandyAI::ConversationOrchestrator do
       expect(result.status).to eq(:reply)
     end
   end
-
 end
