@@ -65,8 +65,8 @@ RSpec.describe 'Devise::Mailer' do
       end
 
       it 'sends a password reset link' do
-        expect(mail.body).to include('app/auth/password/edit?reset_password_token')
-        expect(mail.body).not_to include('app/auth/confirmation')
+        expect(mail_body).to include('app/auth/password/edit?reset_password_token')
+        expect(mail_body).not_to include('app/auth/confirmation')
       end
     end
 
@@ -98,8 +98,8 @@ RSpec.describe 'Devise::Mailer' do
         confirmation_body = CGI.unescapeHTML(confirmation_mail.body.to_s)
 
         expect(confirmation_body).to include('Confirm your new email address')
-        expect(confirmation_mail.body).to include('app/auth/confirmation?confirmation_token')
-        expect(confirmation_mail.body).not_to include('app/auth/password/edit')
+        expect(confirmation_body).to include('app/auth/confirmation?confirmation_token')
+        expect(confirmation_body).not_to include('app/auth/password/edit')
         expect(confirmable_user.unconfirmed_email.blank?).to be false
       end
     end
@@ -116,7 +116,7 @@ RSpec.describe 'Devise::Mailer' do
 
         expect(confirmation_body).to include('Your account is ready')
         expect(confirmation_body).to include('Open my account')
-        expect(confirmation_mail.body).to include('/auth/sign_in')
+        expect(confirmation_body).to include('/auth/sign_in')
       end
     end
   end
