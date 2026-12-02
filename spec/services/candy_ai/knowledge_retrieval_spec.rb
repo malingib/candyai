@@ -80,8 +80,8 @@ RSpec.describe CandyAI::KnowledgeRetrieval do
       content: 'Our offices are located in Nairobi and Mombasa.'
     )
     query_vector = Array.new(CandyAI::KnowledgeEmbedding::DIMENSIONS, 0.0)
+    query_vector[0] = 1.0
     semantic_vector = query_vector.dup
-    semantic_vector[0] = 1.0
     unrelated_vector = query_vector.dup
     unrelated_vector[1] = 1.0
     semantic_match.update!(embedding: semantic_vector, embedding_model: 'test-embeddings')
