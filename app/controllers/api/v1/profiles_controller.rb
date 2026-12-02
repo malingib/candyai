@@ -58,14 +58,17 @@ class Api::V1::ProfilesController < Api::BaseController
   end
 
   def profile_params
-    params.expect(
-      profile: [:email,
-                :name,
-                :display_name,
-                :avatar,
-                :message_signature,
-                :account_id,
-                { ui_settings: {} }]
+    profile = params[:profile]
+    raise ActionController::ParameterMissing, :profile if profile.blank?
+
+    profile.permit(
+      :email,
+      :name,
+      :display_name,
+      :avatar,
+      :message_signature,
+      :account_id,
+      ui_settings: {}
     )
   end
 
