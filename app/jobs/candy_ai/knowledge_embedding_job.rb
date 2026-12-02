@@ -5,7 +5,7 @@ class CandyAI::KnowledgeEmbeddingJob < ApplicationJob
 
   def perform(document_id)
     document = CandyAI::KnowledgeDocument.find_by(id: document_id)
-    return unless document&.active?
+    return unless document&.status == 'active'
     return if document.embedding.present? && document.embedding_model.present?
 
     result = CandyAI::KnowledgeEmbedding.generate("#{document.title}\n\n#{document.content}")
