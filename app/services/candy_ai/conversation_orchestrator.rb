@@ -54,6 +54,13 @@ class CandyAI::ConversationOrchestrator
     reply = generate_reply(grounded)
     return handoff('generation_failed') if reply.blank? && @config['handoff_enabled']
 
+    citation_check = CandyAI::CitationValidator.validate(reply: reply, grounding: grounded)
+    unless citation_check.valid
+      return handoff('invalid_citation') if @config['handoff_enabled']
+
+      return Result.new(:skipped, nil, 'invalid_citation', context)
+    end
+
     Result.new(:reply, reply, 'autonomous', context.merge('grounding' => grounded))
   end
 
