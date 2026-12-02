@@ -51,8 +51,9 @@ class CandyAI::KnowledgeRetrieval
     embedding = CandyAI::KnowledgeEmbedding.generate(@query)
     return [] unless embedding
 
-    relation = searchable_documents.where.not(embedding: nil)
-    relation = relation.nearest_neighbors(:embedding, embedding.fetch(:vector), distance: :cosine).limit(@limit)
+    relation = CandyAI::KnowledgeDocument.nearest_neighbors(
+      :embedding, embedding.fetch(:vector), distance: :cosine
+    ).merge(searchable_documents).limit(@limit)
 
     # Neighbor returns records in ascending cosine distance order. Preserve
     # that order rather than recomputing or exposing provider-specific scores.
