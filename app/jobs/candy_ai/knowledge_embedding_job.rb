@@ -5,7 +5,7 @@ class CandyAI::KnowledgeEmbeddingJob < ApplicationJob
 
   def perform(document_id)
     document = CandyAI::KnowledgeDocument.find_by(id: document_id)
-    return unless document&.active?
+    return unless document&.status == 'active'
     return if embedding_current?(document)
 
     source = { title: document.title, content: document.content }
@@ -29,7 +29,7 @@ class CandyAI::KnowledgeEmbeddingJob < ApplicationJob
     # The provider call happens outside the lock. Recheck the source after it
     # returns so a slow response cannot overwrite a newer document embedding.
     document.with_lock do
-      next unless document.active? && source_unchanged?(document, source)
+      next unless document.status == 'active' && source_unchanged?(document, source)
       next if embedding_current?(document)
 
       document.update!(
