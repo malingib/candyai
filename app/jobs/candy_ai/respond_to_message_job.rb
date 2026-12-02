@@ -19,34 +19,105 @@ class CandyAI::RespondToMessageJob < ApplicationJob
   def respond_to_message(message)
     configuration = CandyAI::AccountConfiguration.effective(message.inbox)
     return unless autonomous_enabled?(configuration)
-    return if bot_id.blank? || response_already_delivered?(message)
+    return if bot_id.blank?
+
+    conversation = message.conversation
+    return unless assigned_to_bot?(conversation)
+    return unless latest_customer_message?(conversation, message)
+    return if response_already_delivered?(conversation, message)
 
     result = CandyAI::ConversationOrchestrator.process(
-      conversation: message.conversation,
+      conversation: conversation,
       message: message
     )
-    handle_result(message.conversation, result)
+    handle_result(message, result)
   end
 
-  def handle_result(conversation, result)
+  def handle_result(message, result)
     case result.status
     when :reply
-      deliver_response(conversation, result.reply) if result.reply.present?
+      deliver_response(message, result.reply) if result.reply.present?
     when :handoff
-      log_handoff(conversation, result)
+      handoff_to_human(message, result)
     when :assist
       Rails.logger.debug do
-        '[CandyAI] assist result requires agent suggestion UI ' \
-          "conversation_id=#{conversation.id}"
+        '[CandyAI] assist result requires agent suggestion UI ' \\
+          "conversation_id=#{message.conversation_id}"
       end
     end
   end
 
+  def deliver_response(message, content)
+    conversation = message.conversation
+
+    conversation.with_lock do
+      next false unless assigned_to_bot?(conversation)
+      next false unless latest_customer_message?(conversation, message)
+      next false if response_already_delivered?(conversation, message)
+
+      create_bot_message(conversation, message, content, 'reply')
+      true
+    end
+  end
+
+  def handoff_to_human(message, result)
+    conversation = message.conversation
+    completed = conversation.with_lock do
+      next false unless conversation.pending?
+      next false unless assigned_to_bot?(conversation)
+      next false unless latest_customer_message?(conversation, message)
+
+      conversation.waiting_since ||= Time.current
+      conversation.ai_assignee = nil
+      conversation.status = :open
+      conversation.save!
+
+      create_bot_message(conversation, message, result.reply, 'handoff') if result.reply.present?
+      true
+    end
+
+    return unless completed
+
+    conversation.dispatch_bot_handoff_event
+    record_handoff_usage(message, result.reason)
+    log_handoff(conversation, result)
+  end
+
+  def create_bot_message(conversation, source_message, content, response_kind)
+    Messages::MessageBuilder.new(
+      nil,
+      conversation,
+      {
+        message_type: 'outgoing',
+        content: content,
+        content_type: 'text',
+        sender_type: 'AgentBot',
+        sender_id: bot_id,
+        content_attributes: {
+          'candy_ai_source_message_id' => source_message.id,
+          'candy_ai_response_kind' => response_kind
+        }
+      }
+    ).perform
+  end
+
   def log_handoff(conversation, result)
     Rails.logger.info do
-      "[CandyAI] handoff requested reason=#{result.reason} " \
+      "[CandyAI] handoff completed reason=#{result.reason} " \\
         "conversation_id=#{conversation.id}"
     end
+  end
+
+  def record_handoff_usage(message, reason)
+    CandyAI::UsageRecorder.record!(
+      account: message.account,
+      conversation: message.conversation,
+      idempotency_key: "handoff:#{message.conversation_id}:#{message.id}",
+      event_type: 'handoff',
+      metadata: { 'reason' => reason.to_s }
+    )
+  rescue StandardError => e
+    Rails.logger.warn("[CandyAI] Handoff usage recording failed (#{e.class.name})")
   end
 
   def autonomous_enabled?(configuration)
@@ -59,26 +130,28 @@ class CandyAI::RespondToMessageJob < ApplicationJob
   end
 
   def bot_id
-    ENV['CANDYAI_AGENT_BOT_ID'].presence
+    @bot_id ||= Integer(ENV['CANDYAI_AGENT_BOT_ID'], 10)
+  rescue ArgumentError, TypeError
+    nil
   end
 
-  def response_already_delivered?(message)
-    message.conversation.messages
-           .where(message_type: 'outgoing', sender_type: 'AgentBot', sender_id: bot_id)
-           .exists?(['created_at >= ?', message.created_at])
+  def assigned_to_bot?(conversation)
+    conversation.ai_assignee_type == 'AgentBot' && conversation.ai_assignee_id == bot_id
   end
 
-  def deliver_response(conversation, content)
-    Messages::MessageBuilder.new(
-      nil,
-      conversation,
-      {
-        message_type: 'outgoing',
-        content: content,
-        content_type: 'text',
-        sender_type: 'AgentBot',
-        sender_id: Integer(bot_id)
-      }
-    ).perform
+  def latest_customer_message?(conversation, message)
+    latest_message_id = conversation.messages
+                                    .where(message_type: 'incoming', private: false)
+                                    .order(created_at: :desc, id: :desc)
+                                    .limit(1)
+                                    .pick(:id)
+    latest_message_id == message.id
+  end
+
+  def response_already_delivered?(conversation, message)
+    conversation.messages
+                .where(message_type: 'outgoing', sender_type: 'AgentBot', sender_id: bot_id)
+                .where("content_attributes ->> 'candy_ai_source_message_id' = ?", message.id.to_s)
+                .exists?
   end
 end
