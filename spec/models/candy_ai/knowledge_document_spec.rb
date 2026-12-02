@@ -43,4 +43,14 @@ RSpec.describe CandyAI::KnowledgeDocument do
       document.archive!
     end.not_to have_enqueued_job(CandyAI::KnowledgeEmbeddingJob)
   end
+
+  it 'queues a fresh embedding when an archived source with changed content is reactivated' do
+    document = build_document
+    document.archive!
+    document.update!(content: 'Updated refund policy for archived source.')
+
+    expect do
+      document.update!(status: 'active')
+    end.to have_enqueued_job(CandyAI::KnowledgeEmbeddingJob).with(document.id)
+  end
 end

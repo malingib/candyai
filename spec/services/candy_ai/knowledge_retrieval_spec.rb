@@ -95,6 +95,15 @@ RSpec.describe CandyAI::KnowledgeRetrieval do
     expect(results.first.document).to eq(semantic_match)
   end
 
+  it 'excludes archived documents from retrieval' do
+    document = CandyAI::KnowledgeDocument.create!(
+      account: account, title: 'Refund policy', content: 'Customers can request a refund within 7 days.'
+    )
+    document.archive!
+
+    expect(described_class.search(account: account, query: 'refund policy')).to be_empty
+  end
+
   it 'returns no results for queries without searchable terms' do
     CandyAI::KnowledgeDocument.create!(
       account: account, title: 'Refund policy', content: 'Customers can request a refund.'
