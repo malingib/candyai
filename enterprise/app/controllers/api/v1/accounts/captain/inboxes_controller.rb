@@ -33,6 +33,6 @@ class Api::V1::Accounts::Captain::InboxesController < Api::V1::Accounts::BaseCon
   end
 
   def assistant_params
-    params.require(:inbox).permit(:inbox_id)
+    params.expect(inbox: [:inbox_id])
   end
 end

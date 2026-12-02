@@ -36,9 +36,9 @@ class Api::V1::Accounts::CandyAiInboxesController < Api::V1::Accounts::BaseContr
   end
 
   def candy_ai_params
-    params.require(:settings).permit(
-      :enabled, :mode, :provider, :model, :system_prompt,
-      :handoff_enabled, :handoff_message
+    params.expect(
+      settings: [:enabled, :mode, :provider, :model, :system_prompt,
+      :handoff_enabled, :handoff_message]
     )
   end
 end

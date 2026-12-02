@@ -100,10 +100,10 @@ class Api::V1::Accounts::Captain::AssistantResponsesController < Api::V1::Accoun
   end
 
   def response_params
-    params.require(:assistant_response).permit(
-      :question,
+    params.expect(
+      assistant_response: [:question,
       :answer,
-      :assistant_id
+      :assistant_id]
     )
   end
 end
