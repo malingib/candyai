@@ -1,3 +1,4 @@
+import '../../assets/stylesheets/administrate/application.scss';
 import '../dashboard/assets/scss/super_admin/index.scss';
 
 const initializeAccountSuspensionForm = () => {
