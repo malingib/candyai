@@ -6,6 +6,10 @@ RSpec.describe CandyAI::KnowledgeRetrieval do
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
 
+  before do
+    allow(CandyAI::KnowledgeEmbedding).to receive(:generate).and_return(nil)
+  end
+
   it 'returns relevant account knowledge before unrelated knowledge' do
     relevant = CandyAI::KnowledgeDocument.create!(
       account: account, title: 'Refund policy', content: 'Customers can request a refund within 7 days.'
