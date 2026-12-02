@@ -3,7 +3,7 @@
 class CandyAI::RespondToMessageJob < ApplicationJob
   queue_as :default
 
-  retry_on StandardError, wait: :exponentially_longer, attempts: 3
+  retry_on StandardError, wait: :polynomially_longer, attempts: 3
 
   def perform(message_id)
     message = Message.includes(:conversation, :account, :inbox).find_by(id: message_id)
@@ -65,10 +65,7 @@ class CandyAI::RespondToMessageJob < ApplicationJob
   def handoff_to_human(message, result)
     conversation = message.conversation
     completed = conversation.with_lock do
-      next false unless conversation.pending?
-      next false unless assigned_to_bot?(conversation)
-      next false unless latest_customer_message?(conversation, message)
-      next false if response_already_delivered?(conversation, message)
+      next false unless handoff_allowed?(conversation, message)
 
       conversation.waiting_since ||= Time.current
       conversation.ai_assignee = nil
@@ -84,6 +81,11 @@ class CandyAI::RespondToMessageJob < ApplicationJob
     conversation.dispatch_bot_handoff_event
     record_handoff_usage(message, result.reason)
     log_handoff(conversation, result)
+  end
+
+  def handoff_allowed?(conversation, message)
+    conversation.pending? && assigned_to_bot?(conversation) &&
+      latest_customer_message?(conversation, message) && !response_already_delivered?(conversation, message)
   end
 
   def create_bot_message(conversation, source_message, content, response_kind)
@@ -135,7 +137,7 @@ class CandyAI::RespondToMessageJob < ApplicationJob
   end
 
   def bot_id
-    @bot_id ||= Integer(ENV['CANDYAI_AGENT_BOT_ID'], 10)
+    @bot_id ||= Integer(ENV.fetch('CANDYAI_AGENT_BOT_ID', nil), 10)
   rescue ArgumentError, TypeError
     nil
   end
@@ -154,9 +156,11 @@ class CandyAI::RespondToMessageJob < ApplicationJob
   end
 
   def response_already_delivered?(conversation, message)
-    conversation.messages
-                .where(message_type: 'outgoing', sender_type: 'AgentBot', sender_id: bot_id)
-                .where("content_attributes ->> 'candy_ai_source_message_id' = ?", message.id.to_s)
-                .exists?
+    conversation.messages.exists?(
+      message_type: 'outgoing',
+      sender_type: 'AgentBot',
+      sender_id: bot_id,
+      "content_attributes ->> 'candy_ai_source_message_id'": message.id.to_s
+    )
   end
 end
