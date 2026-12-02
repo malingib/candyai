@@ -19,14 +19,7 @@ class CandyAI::KnowledgeRetrieval
   end
 
   def search
-    terms = search_terms
-    return [] if terms.empty?
-
-    ranked_results = searchable_documents.filter_map do |document|
-      score = score(document, terms)
-      Result.new(document, score) if score.positive?
-    end
-    ranked_results.sort_by { |result| -result.score }.first(@limit)
+    semantic_search.presence || lexical_search
   end
 
   # Add stable source labels so the model can cite grounded material. The
@@ -54,6 +47,33 @@ class CandyAI::KnowledgeRetrieval
 
   private
 
+  def semantic_search
+    embedding = CandyAI::KnowledgeEmbedding.generate(@query)
+    return [] unless embedding
+
+    relation = searchable_documents.where.not(embedding: nil)
+    relation = relation.nearest_neighbors(:embedding, embedding.fetch(:vector), distance: :cosine).limit(@limit)
+
+    # Neighbor returns records in ascending cosine distance order. Preserve
+    # that order rather than recomputing or exposing provider-specific scores.
+    relation.to_a.each_with_index.map do |document, index|
+      Result.new(document, @limit - index)
+    end
+  rescue StandardError => e
+    Rails.logger.warn("[CandyAI] Semantic retrieval unavailable (#{e.class.name})")
+    []
+  end
+
+  def lexical_search
+    terms = search_terms
+    return [] if terms.empty?
+
+    searchable_documents.filter_map do |document|
+      score = lexical_score(document, terms)
+      Result.new(document, score) if score.positive?
+    end.sort_by { |result| -result.score }.first(@limit)
+  end
+
   def search_terms
     @query.scan(/[[:alnum:]_-]+/).reject { |term| term.length < 3 || STOP_WORDS.include?(term) }.uniq
   end
@@ -63,7 +83,7 @@ class CandyAI::KnowledgeRetrieval
     @inbox ? relation.for_inbox(@inbox) : relation
   end
 
-  def score(document, terms)
+  def lexical_score(document, terms)
     haystack = "#{document.title} #{document.content}".downcase
     title = document.title.to_s.downcase
     terms.sum { |term| (title.scan(term).size * 3) + haystack.scan(term).size }
