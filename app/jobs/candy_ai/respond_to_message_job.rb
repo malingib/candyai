@@ -41,8 +41,10 @@ class CandyAI::RespondToMessageJob < ApplicationJob
       handoff_to_human(message, result)
     when :assist
       Rails.logger.debug do
-        '[CandyAI] assist result requires agent suggestion UI ' \\
+        [
+          '[CandyAI] assist result requires agent suggestion UI',
           "conversation_id=#{message.conversation_id}"
+        ].join(' ')
       end
     end
   end
@@ -104,8 +106,10 @@ class CandyAI::RespondToMessageJob < ApplicationJob
 
   def log_handoff(conversation, result)
     Rails.logger.info do
-      "[CandyAI] handoff completed reason=#{result.reason} " \\
+      [
+        "[CandyAI] handoff completed reason=#{result.reason}",
         "conversation_id=#{conversation.id}"
+      ].join(' ')
     end
   end
 
