@@ -4,9 +4,12 @@ require 'rails_helper'
 
 RSpec.describe CandyAI::ConversationOrchestrator do
   let(:account) do
-    create(:account, settings: {
-      'candy_ai' => { 'enabled' => true, 'provider' => 'openai', 'model' => 'test' }
-    })
+    create(
+      :account,
+      settings: {
+        'candy_ai' => { 'enabled' => true, 'provider' => 'openai', 'model' => 'test' }
+      }
+    )
   end
   let(:inbox) do
     create(:inbox, account: account, candy_ai_settings: { 'enabled' => true, 'mode' => 'autonomous' })
