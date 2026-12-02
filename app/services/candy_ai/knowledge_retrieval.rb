@@ -6,6 +6,7 @@ class CandyAI::KnowledgeRetrieval
   STOP_WORDS = %w[a an and are as at be by for from in is it of on or that the this to with].freeze
   MAX_CONTEXT_CHARS = 12_000
   MAX_DOCUMENT_CHARS = 2_000
+  RECIPROCAL_RANK_CONSTANT = 60
 
   def self.search(account:, query:, inbox: nil, limit: 6)
     new(account: account, query: query, inbox: inbox, limit: limit).search
@@ -19,7 +20,12 @@ class CandyAI::KnowledgeRetrieval
   end
 
   def search
-    semantic_search.presence || lexical_search
+    semantic = semantic_search
+    lexical = lexical_search
+    return lexical if semantic.empty?
+    return semantic if lexical.empty?
+
+    reciprocal_rank_fusion(semantic, lexical)
   end
 
   # Add stable source labels so the model can cite grounded material. The
@@ -48,6 +54,9 @@ class CandyAI::KnowledgeRetrieval
   private
 
   def semantic_search
+    # Avoid an embedding API call until this account/inbox has vectorized data.
+    return [] unless searchable_documents.where.not(embedding: nil).exists?
+
     embedding = CandyAI::KnowledgeEmbedding.generate(@query)
     return [] unless embedding
 
@@ -55,10 +64,8 @@ class CandyAI::KnowledgeRetrieval
       :embedding, embedding.fetch(:vector), distance: :cosine
     ).merge(searchable_documents.where.not(embedding: nil)).limit(@limit)
 
-    # Neighbor returns records in ascending cosine distance order. Preserve
-    # that order rather than recomputing or exposing provider-specific scores.
     relation.to_a.each_with_index.map do |document, index|
-      Result.new(document, @limit - index)
+      Result.new(document, 1.0 / (RECIPROCAL_RANK_CONSTANT + index + 1))
     end
   rescue StandardError => e
     Rails.logger.warn("[CandyAI] Semantic retrieval unavailable (#{e.class.name})")
@@ -72,7 +79,26 @@ class CandyAI::KnowledgeRetrieval
     searchable_documents.filter_map do |document|
       score = lexical_score(document, terms)
       Result.new(document, score) if score.positive?
-    end.sort_by { |result| -result.score }.first(@limit)
+    end.sort_by { |result| -result.score }.first(@limit).each_with_index.map do |result, index|
+      Result.new(result.document, 1.0 / (RECIPROCAL_RANK_CONSTANT + index + 1))
+    end
+  end
+
+  def reciprocal_rank_fusion(*ranked_lists)
+    scores = Hash.new(0.0)
+    documents = {}
+
+    ranked_lists.each do |results|
+      results.each do |result|
+        key = result.document.id
+        documents[key] = result.document
+        scores[key] += result.score
+      end
+    end
+
+    scores.sort_by { |_id, score| -score }.first(@limit).map do |id, score|
+      Result.new(documents.fetch(id), score)
+    end
   end
 
   def search_terms
