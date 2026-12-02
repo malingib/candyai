@@ -75,7 +75,7 @@ jobs:
           if [ "${{ github.ref_name }}" = "master" ]; then
             echo "DOCKER_TAG=${DOCKER_REPO}:latest-ce" >> $GITHUB_ENV
           else
-          SANITIZED_REF=$(echo "$GIT_REF" | sed 's/\//-/g')
+            echo "DOCKER_TAG=${DOCKER_REPO}:${SANITIZED_REF}-ce" >> $GITHUB_ENV
           fi
 
       - name: Set up QEMU
@@ -145,7 +145,7 @@ jobs:
           if [ "${{ github.ref_name }}" = "master" ]; then
             TAG="${DOCKER_REPO}:latest-ce"
           else
-          SANITIZED_REF=$(echo "$GIT_REF" | sed 's/\//-/g')
+            TAG="${DOCKER_REPO}:${SANITIZED_REF}-ce"
           fi
 
           docker buildx imagetools create -t $TAG \
@@ -159,7 +159,7 @@ jobs:
           if [ "${{ github.ref_name }}" = "master" ]; then
             TAG="${DOCKER_REPO}:latest-ce"
           else
-          SANITIZED_REF=$(echo "$GIT_REF" | sed 's/\//-/g')
+            TAG="${DOCKER_REPO}:${SANITIZED_REF}-ce"
           fi
 
           docker buildx imagetools inspect $TAG
