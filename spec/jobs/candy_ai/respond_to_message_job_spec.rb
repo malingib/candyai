@@ -48,7 +48,7 @@ RSpec.describe CandyAI::RespondToMessageJob, type: :job do
       CandyAI::ConversationOrchestrator::Result.new(:reply, 'Refunds are available within 30 days.', 'autonomous', {})
     )
 
-    expect { described_class.perform_now(message.id) }.to change { bot_messages.count }.by(1)
+    expect { described_class.perform_now(message.id) }.to change(bot_messages, :count).by(1)
     described_class.perform_now(message.id)
 
     response = bot_messages.sole
@@ -70,7 +70,7 @@ RSpec.describe CandyAI::RespondToMessageJob, type: :job do
       private: false,
       content: 'I have another question.'
     )
-    newer_message.update_column(:created_at, stale_message.created_at + 1.second)
+    newer_message.update!(created_at: stale_message.created_at + 1.second)
 
     expect(CandyAI::ConversationOrchestrator).not_to receive(:process)
 
