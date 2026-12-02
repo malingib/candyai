@@ -21,6 +21,6 @@ class Api::V1::NotificationSubscriptionsController < Api::BaseController
   end
 
   def notification_subscription_params
-    params.expect(notification_subscription: [:subscription_type, subscription_attributes: {}])
+    params.expect(notification_subscription: [:subscription_type, {subscription_attributes: {}}])
   end
 end

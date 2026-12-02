@@ -24,7 +24,7 @@ class Api::V1::Accounts::CandyAiController < Api::V1::Accounts::BaseController
   def candy_ai_params
     params.expect(
       settings: [:enabled, :provider, :model, :system_prompt, :temperature, :max_tokens,
-      :handoff_enabled, :handoff_message]
+                 :handoff_enabled, :handoff_message]
     )
   end
 end

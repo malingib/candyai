@@ -24,7 +24,7 @@ class Api::V1::Accounts::SlaPoliciesController < Api::V1::Accounts::EnterpriseAc
 
   def permitted_params
     params.expect(sla_policy: [:name, :description, :first_response_time_threshold, :next_response_time_threshold,
-                                       :resolution_time_threshold, :only_during_business_hours])
+                               :resolution_time_threshold, :only_during_business_hours])
   end
 
   def fetch_sla

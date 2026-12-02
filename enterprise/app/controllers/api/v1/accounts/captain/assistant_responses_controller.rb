@@ -102,8 +102,8 @@ class Api::V1::Accounts::Captain::AssistantResponsesController < Api::V1::Accoun
   def response_params
     params.expect(
       assistant_response: [:question,
-      :answer,
-      :assistant_id]
+                           :answer,
+                           :assistant_id]
     )
   end
 end

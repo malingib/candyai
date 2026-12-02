@@ -94,8 +94,8 @@ class Api::V1::Accounts::PortalsController < Api::V1::Accounts::BaseController
   def portal_params
     params.expect(
       portal: [:id, :color, :custom_domain, :header_text, :homepage_link,
-      :name, :page_title, :slug, :archived,
-      { config: config_param_keys }]
+               :name, :page_title, :slug, :archived,
+               { config: config_param_keys }]
     )
   end
 

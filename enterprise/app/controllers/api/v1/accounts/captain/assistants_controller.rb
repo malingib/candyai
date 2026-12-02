@@ -103,11 +103,11 @@ class Api::V1::Accounts::Captain::AssistantsController < Api::V1::Accounts::Base
   def summary_stats
     params.expect(
       stats: [conversations_handled: %i[current],
-      hours_saved: %i[current],
-      auto_resolution_rate: %i[current trend],
-      handoff_rate: %i[current trend],
-      reopen_rate: %i[current trend],
-      knowledge: %i[coverage approved documents]]
+              hours_saved: %i[current],
+              auto_resolution_rate: %i[current trend],
+              handoff_rate: %i[current trend],
+              reopen_rate: %i[current trend],
+              knowledge: %i[coverage approved documents]]
     ).to_h.deep_symbolize_keys
   end
 
@@ -135,7 +135,7 @@ class Api::V1::Accounts::Captain::AssistantsController < Api::V1::Accounts::Base
     end
 
     permitted = params.expect(assistant: [:name, :description,
-                                                  config: assistant_config_attributes])
+                                          {config: assistant_config_attributes}])
 
     # Handle array parameters separately to allow partial updates
     permitted[:response_guidelines] = params[:assistant][:response_guidelines] if params[:assistant].key?(:response_guidelines)
@@ -158,7 +158,7 @@ class Api::V1::Accounts::Captain::AssistantsController < Api::V1::Accounts::Base
   end
 
   def playground_params
-    params.expect(assistant: [:message_content, message_history: [:role, :content, :agent_name]])
+    params.expect(assistant: [:message_content, {message_history: [:role, :content, :agent_name]}])
   end
 
   def message_history

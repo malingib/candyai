@@ -36,13 +36,13 @@ class Api::V1::Accounts::CustomAttributeDefinitionsController < Api::V1::Account
   def permitted_payload
     params.expect(
       custom_attribute_definition: [:attribute_display_name,
-      :attribute_description,
-      :attribute_display_type,
-      :attribute_key,
-      :attribute_model,
-      :regex_pattern,
-      :regex_cue,
-      attribute_values: []]
+                                    :attribute_description,
+                                    :attribute_display_type,
+                                    :attribute_key,
+                                    :attribute_model,
+                                    :regex_pattern,
+                                    :regex_cue,
+                                    {attribute_values: []}]
     )
   end
 

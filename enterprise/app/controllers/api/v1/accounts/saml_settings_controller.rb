@@ -38,10 +38,10 @@ class Api::V1::Accounts::SamlSettingsController < Api::V1::Accounts::BaseControl
   def saml_settings_params
     params.expect(
       saml_settings: [:sso_url,
-      :certificate,
-      :idp_entity_id,
-      :sp_entity_id,
-      role_mappings: {}]
+                      :certificate,
+                      :idp_entity_id,
+                      :sp_entity_id,
+                      {role_mappings: {}}]
     )
   end
 

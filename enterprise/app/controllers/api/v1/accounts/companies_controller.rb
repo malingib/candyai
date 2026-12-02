@@ -86,11 +86,11 @@ class Api::V1::Accounts::CompaniesController < Api::V1::Accounts::EnterpriseAcco
   def company_params
     params.expect(
       company: [:name,
-      :domain,
-      :description,
-      :avatar,
-      additional_attributes: {},
-      custom_attributes: {}]
+                :domain,
+                :description,
+                :avatar,
+                {additional_attributes: {},
+                 custom_attributes: {}}]
     )
   end
 

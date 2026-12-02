@@ -60,12 +60,12 @@ class Api::V1::ProfilesController < Api::BaseController
   def profile_params
     params.expect(
       profile: [:email,
-      :name,
-      :display_name,
-      :avatar,
-      :message_signature,
-      :account_id,
-      ui_settings: {}]
+                :name,
+                :display_name,
+                :avatar,
+                :message_signature,
+                :account_id,
+                {ui_settings: {}}]
     )
   end
 
@@ -76,8 +76,8 @@ class Api::V1::ProfilesController < Api::BaseController
   def password_params
     params.expect(
       profile: [:current_password,
-      :password,
-      :password_confirmation]
+                :password,
+                :password_confirmation]
     )
   end
 end

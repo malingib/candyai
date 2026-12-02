@@ -61,8 +61,8 @@ class SuperAdmin::InstallationConfigsController < SuperAdmin::ApplicationControl
 
   def resource_params
     params
-          .expect(installation_config: [:name, :value])
-          .transform_values { |value| value == '' ? nil : value }.merge(locked: false)
+      .expect(installation_config: [:name, :value])
+      .transform_values { |value| value == '' ? nil : value }.merge(locked: false)
   end
 
   private

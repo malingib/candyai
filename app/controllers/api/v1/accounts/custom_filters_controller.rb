@@ -42,8 +42,8 @@ class Api::V1::Accounts::CustomFiltersController < Api::V1::Accounts::BaseContro
   def permitted_payload
     params.expect(
       custom_filter: [:name,
-      :filter_type,
-      query: {}]
+                      :filter_type,
+                      {query: {}}]
     )
   end
 
