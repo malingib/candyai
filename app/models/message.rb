@@ -86,7 +86,7 @@ class Message < ApplicationRecord
   attr_accessor :preserve_waiting_since
 
   enum :message_type, { incoming: 0, outgoing: 1, activity: 2, template: 3 }
-  enum content_type: {
+  enum :content_type, {
     text: 0,
     input_text: 1,
     input_textarea: 2,
