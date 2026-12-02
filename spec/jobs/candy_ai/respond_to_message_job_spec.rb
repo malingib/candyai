@@ -34,8 +34,8 @@ RSpec.describe CandyAI::RespondToMessageJob, type: :job do
   end
 
   before do
-    allow(ENV).to receive(:[]).and_call_original
-    allow(ENV).to receive(:[]).with('CANDYAI_AGENT_BOT_ID').and_return(bot.id.to_s)
+    allow(ENV).to receive(:fetch).and_call_original
+    allow(ENV).to receive(:fetch).with('CANDYAI_AGENT_BOT_ID', nil).and_return(bot.id.to_s)
     allow(CandyAI::AccountConfiguration).to receive(:effective).with(inbox).and_return(configuration)
   end
 
