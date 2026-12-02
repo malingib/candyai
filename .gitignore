@@ -27,8 +27,15 @@ dist-ssr
 .supabase/functions/.temp
 supabase/.temp
 
-# Environment variables
+# Environment variables and local backups
 .env
-.env.local
-.env.*.local
+.env.*
 !.env.example
+*.env.bak
+*.env.backup
+.env.bak*
+.env.backup*
+
+# Local backup artifacts
+*.bak
+*.backup
