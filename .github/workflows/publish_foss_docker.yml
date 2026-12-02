@@ -148,7 +148,7 @@ jobs:
           SANITIZED_REF=$(echo "$GIT_REF" | sed 's/\//-/g')
           fi
 
-          docker buildx imagetools create -t $TAG \\
+          docker buildx imagetools create -t $TAG \
             $(printf '${{ env.DOCKER_REPO }}@sha256:%s ' *)
 
       - name: Inspect image
