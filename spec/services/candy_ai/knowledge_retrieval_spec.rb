@@ -6,6 +6,10 @@ RSpec.describe CandyAI::KnowledgeRetrieval do
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
 
+  before do
+    allow(CandyAI::KnowledgeEmbedding).to receive(:generate).and_return(nil)
+  end
+
   it 'returns relevant account knowledge before unrelated knowledge' do
     relevant = CandyAI::KnowledgeDocument.create!(
       account: account, title: 'Refund policy', content: 'Customers can request a refund within 7 days.'
@@ -62,6 +66,33 @@ RSpec.describe CandyAI::KnowledgeRetrieval do
     expect(context).to include('URL: https://docs.example.com/refunds')
     expect(context).to include(document.content)
     expect(context.length).to be <= described_class::MAX_CONTEXT_CHARS
+  end
+
+  it 'uses semantic similarity when lexical terms do not overlap' do
+    semantic_match = CandyAI::KnowledgeDocument.create!(
+      account: account,
+      title: 'Delivery schedule',
+      content: 'Packages are usually delivered within two business days.'
+    )
+    unrelated = CandyAI::KnowledgeDocument.create!(
+      account: account,
+      title: 'Office locations',
+      content: 'Our offices are located in Nairobi and Mombasa.'
+    )
+    query_vector = Array.new(CandyAI::KnowledgeEmbedding::DIMENSIONS, 0.0)
+    query_vector[0] = 1.0
+    semantic_vector = query_vector.dup
+    unrelated_vector = query_vector.dup
+    unrelated_vector[1] = 1.0
+    semantic_match.update!(embedding: semantic_vector, embedding_model: 'test-embeddings')
+    unrelated.update!(embedding: unrelated_vector, embedding_model: 'test-embeddings')
+    allow(CandyAI::KnowledgeEmbedding).to receive(:generate).and_return(
+      { vector: query_vector, model: 'test-embeddings' }
+    )
+
+    results = described_class.search(account: account, query: 'shipping timetable')
+
+    expect(results.first.document).to eq(semantic_match)
   end
 
   it 'returns no results for queries without searchable terms' do

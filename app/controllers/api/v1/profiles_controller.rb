@@ -50,34 +50,34 @@ class Api::V1::ProfilesController < Api::BaseController
   end
 
   def availability_params
-    params.require(:profile).permit(:account_id, :availability)
+    params.expect(profile: [:account_id, :availability])
   end
 
   def auto_offline_params
-    params.require(:profile).permit(:account_id, :auto_offline)
+    params.expect(profile: [:account_id, :auto_offline])
   end
 
   def profile_params
-    params.require(:profile).permit(
-      :email,
-      :name,
-      :display_name,
-      :avatar,
-      :message_signature,
-      :account_id,
-      ui_settings: {}
+    params.expect(
+      profile: [:email,
+                :name,
+                :display_name,
+                :avatar,
+                :message_signature,
+                :account_id,
+                { ui_settings: {} }]
     )
   end
 
   def custom_attributes_params
-    params.require(:profile).permit(:phone_number)
+    params.expect(profile: [:phone_number])
   end
 
   def password_params
-    params.require(:profile).permit(
-      :current_password,
-      :password,
-      :password_confirmation
+    params.expect(
+      profile: [:current_password,
+                :password,
+                :password_confirmation]
     )
   end
 end

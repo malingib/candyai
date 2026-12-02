@@ -5,8 +5,15 @@ on:
   push:
     branches:
       - candyai/implementation-hardening
+      - candyai/no-ungrounded-autoreplies
     paths:
       - Gemfile.lock
+      - .github/workflows/autocorrect-strong-params.yml
+      - app/controllers/**/*.rb
+      - app/models/**/*.rb
+      - app/services/candy_ai/**/*.rb
+      - app/jobs/candy_ai/**/*.rb
+      - enterprise/app/controllers/**/*.rb
 
 concurrency:
   group: strong-params-autocorrect-${{ github.ref }}
@@ -29,8 +36,8 @@ jobs:
           bundler-cache: true
       - name: Apply Rails 8 strong-parameter API corrections
         run: |
-          bundle exec rubocop --autocorrect --only Rails/StrongParametersExpect --parallel
-          bundle exec rubocop --only Rails/StrongParametersExpect --parallel
+          # Autocorrection is intentionally serial: RuboCop parallel mode skips file writes.
+          bundle exec rubocop --autocorrect-all --only Rails/StrongParametersExpect,Layout/ArrayAlignment,Layout/HashAlignment,Layout/MultilineMethodCallIndentation,Style/HashAsLastArrayItem,Layout/SpaceInsideHashLiteralBraces,Performance/RedundantEqualityComparisonBlock
           git diff --check
       - name: Commit reviewed autocorrections
         run: |

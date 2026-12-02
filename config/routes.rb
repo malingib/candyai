@@ -650,7 +650,7 @@ Rails.application.routes.draw do
 
   # ----------------------------------------------------------------------
   # Used in mailer templates
-  resource :app, only: [:index] do
+  resources :app, path: 'app', only: [:index], controller: 'app' do
     resources :accounts do
       resources :conversations, only: [:show]
     end

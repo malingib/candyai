@@ -42,7 +42,14 @@ class CandyAI::ConversationOrchestrator
       inbox: @inbox,
       query: @message.content
     )
-    return handoff('no_grounding') if grounded.blank? && @config['handoff_enabled']
+
+    # Autonomous replies must never be generated without supporting knowledge.
+    # If handoff is disabled, safely skip instead of allowing an ungrounded answer.
+    if grounded.blank?
+      return handoff('no_grounding') if @config['handoff_enabled']
+
+      return Result.new(:skipped, nil, 'no_grounding', context)
+    end
 
     reply = generate_reply(grounded)
     return handoff('generation_failed') if reply.blank? && @config['handoff_enabled']
