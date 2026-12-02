@@ -18,7 +18,7 @@ class CandyAI::KnowledgeEmbedding
     api_key = ENV['CANDYAI_AI_API_KEY'].presence
     return unless api_key
 
-    model = ENV.fetch('CANDY_AI_EMBEDDING_MODEL', DEFAULT_MODEL)
+    model = ENV['CANDYAI_EMBEDDING_MODEL'].presence || ENV.fetch('CANDY_AI_EMBEDDING_MODEL', DEFAULT_MODEL)
     payload = request_embedding(text, api_key, model)
     normalize_embedding(payload, model)
   rescue StandardError => e
