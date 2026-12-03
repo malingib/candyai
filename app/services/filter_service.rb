@@ -194,7 +194,11 @@ class FilterService
     @params[:payload].each_with_index do |query_hash, current_index|
       @query_string += " #{build_condition_query(model_filters, query_hash, current_index).strip}"
     end
-    base_relation.where(@query_string, @filter_values.with_indifferent_access)
+
+    # Attribute identifiers/operators are validated against the filter config;
+    # values are interpolated only through ActiveRecord's named-bind sanitizer.
+    safe_query = ActiveRecord::Base.sanitize_sql_array([@query_string, @filter_values.with_indifferent_access])
+    base_relation.where(safe_query)
   end
 
   def validate_query_operator
