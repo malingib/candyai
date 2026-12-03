@@ -15,8 +15,22 @@ RSpec.describe CandyAI::KnowledgeDocument do
     )
   end
 
-  it 'queues embedding generation after creating an active knowledge source' do
-    expect { build_document }.to have_enqueued_job(CandyAI::KnowledgeEmbeddingJob)
+  it 'queues embedding generation and creates chunks after creating an active source' do
+    document = nil
+    expect { document = build_document }.to have_enqueued_job(CandyAI::KnowledgeEmbeddingJob)
+
+    expect(document.knowledge_chunks.order(:position).pluck(:content)).to eq([document.content])
+  end
+
+  it 'rebuilds chunks when content changes and removes them when archived' do
+    document = build_document
+    document.update!(content: 'The revised knowledge source contains updated policy details.')
+
+    expect(document.knowledge_chunks.order(:position).pluck(:content))
+      .to eq(['The revised knowledge source contains updated policy details.'])
+
+    document.archive!
+    expect(document.knowledge_chunks).to be_empty
   end
 
   it 'invalidates stale vectors and queues a refresh when source content changes' do
