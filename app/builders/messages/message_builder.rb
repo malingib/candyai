@@ -26,8 +26,7 @@ class Messages::MessageBuilder
     @message.preserve_waiting_since = @params[:preserve_waiting_since] == true
     process_attachments
     process_emails
-    # When the message has no quoted content, it will just be rendered as a regular message
-    # The frontend is equipped to handle this case
+    # The frontend renders messages without quoted content as regular messages.
     process_email_content
     @message.save!
     @message
