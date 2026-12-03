@@ -28,7 +28,7 @@ class CandyAI::InvoiceIssuer
     total = items.sum { |item| item[:quantity] * item[:unit_amount_minor] }
     return activate_free_plan!(account, plan, email) if total.zero?
 
-    create_invoice(account, plan, email, billing_name: billing_name, items: items, total: total)
+    create_invoice(account, plan, email, { billing_name: billing_name, items: items, total: total })
   end
   private_class_method :issue_invoice
 
