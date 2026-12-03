@@ -17,11 +17,7 @@ class Api::V1::Accounts::CandyAiBillingController < Api::V1::Accounts::BaseContr
   def create_invoice
     result = issue_plan_invoice
 
-    if result[:invoice]
-      render json: { invoice: serialize_invoice(result[:invoice]) }, status: :created
-    else
-      render json: { subscription: serialize_subscription(result[:subscription]), payment_required: false }
-    end
+    render_invoice_result(result)
   rescue ArgumentError, ActiveRecord::RecordInvalid => e
     render json: { error: e.message }, status: :unprocessable_entity
   rescue ActiveRecord::RecordNotFound
@@ -48,6 +44,12 @@ class Api::V1::Accounts::CandyAiBillingController < Api::V1::Accounts::BaseContr
   end
 
   private
+
+  def render_invoice_result(result)
+    return render json: { invoice: serialize_invoice(result[:invoice]) }, status: :created if result[:invoice]
+
+    render json: { subscription: serialize_subscription(result[:subscription]), payment_required: false }
+  end
 
   def issue_plan_invoice
     billing_params = params.permit(:plan_key, :billing_email, :billing_name)
