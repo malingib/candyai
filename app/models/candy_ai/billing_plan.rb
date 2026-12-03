@@ -9,7 +9,8 @@ class CandyAI::BillingPlan < ApplicationRecord
   validates :key, :name, presence: true
   validates :key, uniqueness: true, format: { with: /\A[a-z0-9][a-z0-9_-]{1,79}\z/ }
   validates :currency, inclusion: { in: %w[KES USD] }
-  validates :monthly_price_minor, :setup_fee_minor, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :price_minor, :setup_fee_minor, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :billing_interval, inclusion: { in: %w[month year] }
   validates :billing_interval_count, numericality: { only_integer: true, greater_than: 0 }
   validate :entitlements_must_be_object
 
