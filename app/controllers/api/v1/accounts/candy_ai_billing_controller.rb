@@ -15,13 +15,14 @@ class Api::V1::Accounts::CandyAiBillingController < Api::V1::Accounts::BaseContr
   end
 
   def create_invoice
-    plan = CandyAI::BillingPlan.active.find_by!(key: params[:plan_key])
-    billing_email = params[:billing_email].presence || current_user.email
+    billing_params = params.permit(:plan_key, :billing_email, :billing_name)
+    plan = CandyAI::BillingPlan.active.find_by!(key: billing_params[:plan_key])
+    billing_email = billing_params[:billing_email].presence || current_user.email
     result = CandyAI::InvoiceIssuer.call(
       account: @current_account,
       plan: plan,
       billing_email: billing_email,
-      billing_name: params[:billing_name]
+      billing_name: billing_params[:billing_name]
     )
     if result[:invoice]
       render json: { invoice: serialize_invoice(result[:invoice]) }, status: :created
@@ -35,7 +36,8 @@ class Api::V1::Accounts::CandyAiBillingController < Api::V1::Accounts::BaseContr
   end
 
   def checkout
-    invoice = CandyAI::Invoice.where(account: @current_account).find(params[:invoice_id])
+    invoice_id = params.permit(:invoice_id)[:invoice_id]
+    invoice = CandyAI::Invoice.where(account: @current_account).find(invoice_id)
     transaction = CandyAI::PreparePaystackCheckout.call(invoice: invoice)
     render json: {
       authorization_url: transaction.authorization_url,
