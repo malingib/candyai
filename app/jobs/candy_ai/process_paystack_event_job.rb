@@ -2,10 +2,14 @@
 
 class CandyAI::ProcessPaystackEventJob < ApplicationJob
   queue_as :default
+  RECOVERY_DELAY = 6.minutes
 
   def perform(event_id)
     event = CandyAI::PaystackEvent.find(event_id)
-    return unless claim_event(event)
+    unless claim_event(event)
+      reschedule_if_processing(event)
+      return
+    end
 
     dispatch_event(event)
     event.update!(status: 'processed', processed_at: Time.current, last_error: nil)
@@ -27,7 +31,14 @@ class CandyAI::ProcessPaystackEventJob < ApplicationJob
   end
 
   def recently_processing?(event)
-    event.status == 'processing' && event.updated_at > 5.minutes.ago
+    event.status == 'processing' && event.updated_at > RECOVERY_DELAY.ago
+  end
+
+  def reschedule_if_processing(event)
+    event.reload
+    return unless recently_processing?(event)
+
+    self.class.set(wait: RECOVERY_DELAY).perform_later(event.id)
   end
 
   def dispatch_event(event)
