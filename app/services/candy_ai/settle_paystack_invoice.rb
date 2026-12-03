@@ -13,7 +13,7 @@ class CandyAI::SettlePaystackInvoice
         return mark_for_review(transaction, 'Checkout is not in a settleable state')
       end
 
-      amount = Integer(verified['amount'], 10) rescue nil
+      amount = Integer(verified['amount'].to_s, 10) rescue nil
       email = verified.dig('customer', 'email').to_s.strip.downcase
       gateway_id = verified['id'].to_s
       matches = verified['status'] == 'success' &&
