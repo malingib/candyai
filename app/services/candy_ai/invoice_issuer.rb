@@ -8,6 +8,15 @@ class CandyAI::InvoiceIssuer
     raise ArgumentError, 'a valid billing email is required' unless email.match?(/\A[^@\s]+@[^@\s]+\.[^@\s]+\z/)
 
     account.with_lock do
+      existing_invoice = CandyAI::Invoice.where(account: account, status: 'issued').order(:issued_at).first
+      if existing_invoice
+        if existing_invoice.billing_plan_id == plan.id
+          next({ invoice: existing_invoice, subscription: nil })
+        end
+
+        raise ArgumentError, 'an unpaid invoice already exists for this account'
+      end
+
       setup_fee_paid = CandyAI::Invoice.joins(:items, :payments)
                                        .where(
                                         account: account,
