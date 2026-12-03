@@ -41,11 +41,14 @@ jobs:
         run: |
           rm -rf enterprise
           rm -rf spec/enterprise
-      - name: Run Brakeman against the Community Edition tree
-        # Keep this non-blocking until the remaining inherited CE findings have
-        # been reviewed and resolved; Enterprise-only code is not in the release.
+      - name: Run full Brakeman review against the Community Edition tree
+        # The remaining medium-confidence warnings are documented review items:
+        # open JSON metadata fields, Slack's dynamic event payload, and a
+        # generated widget script whose dynamic values are JSON-encoded.
         continue-on-error: true
         run: bundle exec brakeman -q --no-pager
+      - name: Block high-confidence Brakeman findings
+        run: bundle exec brakeman -q --no-pager --confidence-level 1
       - name: Run bundle-audit
         run: |
           bundle exec bundle-audit update
