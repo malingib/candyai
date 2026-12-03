@@ -8,7 +8,9 @@ class CandyAI::PaystackSignature
 
   def self.valid?(raw_body:, headers:, webhook_secret: nil, secret_key: nil, now: Time.current)
     modern_header = header_value(headers, 'Paystack-Signature')
-    return verify_timestamped(raw_body, modern_header, webhook_secret, now) if modern_header.present? && webhook_secret.present?
+    if modern_header.present? && webhook_secret.present?
+      return verify_timestamped(raw_body, modern_header, webhook_secret, now)
+    end
 
     # Transitional support for Paystack's deprecated signature header.
     legacy_header = header_value(headers, 'X-Paystack-Signature')
