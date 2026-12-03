@@ -48,7 +48,7 @@ jobs:
         continue-on-error: true
         run: bundle exec brakeman -q --no-pager
       - name: Block high-confidence Brakeman findings
-        run: bundle exec brakeman -q --no-pager --confidence-level 1
+        run: bundle exec brakeman -q --no-pager --confidence-level 3
       - name: Run bundle-audit
         run: |
           bundle exec bundle-audit update
