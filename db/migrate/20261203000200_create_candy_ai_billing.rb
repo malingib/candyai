@@ -75,7 +75,7 @@ class CreateCandyAIBilling < ActiveRecord::Migration[7.0]
     add_index :candy_ai_invoices, :invoice_number, unique: true
     add_index :candy_ai_invoices, [:account_id, :issued_at]
     add_index :candy_ai_invoices, :account_id, unique: true,
-              where: "status = 'issued'", name: 'idx_candy_ai_one_open_invoice_per_account'
+                                               where: "status = 'issued'", name: 'idx_candy_ai_one_open_invoice_per_account'
     add_check_constraint :candy_ai_invoices, "currency IN ('KES', 'USD')", name: 'candy_ai_invoices_currency'
     add_check_constraint :candy_ai_invoices, 'subtotal_minor > 0', name: 'candy_ai_invoices_positive_total'
     add_check_constraint :candy_ai_invoices, "status IN ('issued', 'paid', 'void')", name: 'candy_ai_invoices_status'
