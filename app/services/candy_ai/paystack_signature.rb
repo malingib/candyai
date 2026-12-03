@@ -23,23 +23,28 @@ class CandyAI::PaystackSignature
   private_class_method :valid_legacy_signature?
 
   def self.verify_timestamped(raw_body, header, secret, now)
-    fields = header.split(',').map(&:strip)
-    timestamp = fields.find { |field| field.start_with?('t=') }&.delete_prefix('t=')
-    signatures = signature_values(fields)
-    signed_at = Integer(timestamp, 10)
-    return false unless timestamp_valid?(signed_at, now) && signatures.any?
+    timestamp, signatures = parse_signature_header(header)
+    return false unless timestamp && signatures.any?
+    return false unless timestamp_fresh?(timestamp, now)
 
     expected = OpenSSL::HMAC.hexdigest('SHA512', secret, "#{timestamp}.#{raw_body}")
     signatures.any? { |signature| valid_digest?(expected, signature) }
-  rescue ArgumentError, TypeError
-    false
   end
   private_class_method :verify_timestamped
 
-  def self.timestamp_valid?(signed_at, now)
-    (now.to_i - signed_at).abs <= MAX_CLOCK_SKEW_SECONDS
+  def self.parse_signature_header(header)
+    fields = header.split(',').map(&:strip)
+    timestamp = fields.find { |field| field.start_with?('t=') }&.delete_prefix('t=')
+    [Integer(timestamp, 10), signature_values(fields)]
+  rescue ArgumentError, TypeError
+    [nil, []]
   end
-  private_class_method :timestamp_valid?
+  private_class_method :parse_signature_header
+
+  def self.timestamp_fresh?(timestamp, now)
+    (now.to_i - timestamp).abs <= MAX_CLOCK_SKEW_SECONDS
+  end
+  private_class_method :timestamp_fresh?
 
   def self.signature_values(fields)
     fields.filter_map do |field|
