@@ -122,9 +122,7 @@ class CandyAI::KnowledgeRetrieval
   def accumulate_rank(result, scores, results_by_document)
     key = result.document.id
     existing = results_by_document[key]
-    if existing.nil? || result.content.to_s.length < existing.content.to_s.length
-      results_by_document[key] = result
-    end
+    results_by_document[key] = result if existing.nil? || result.content.to_s.length < existing.content.to_s.length
     scores[key] += result.score
   end
 
