@@ -110,14 +110,10 @@ module Filters::FilterHelper
   end
 
   def validate_single_condition(condition)
-    raw_operator = condition['query_operator']
-    return if raw_operator.blank?
+    return if condition['query_operator'].blank?
 
-    operator = raw_operator.to_s.upcase
-    raise CustomExceptions::CustomFilter::InvalidQueryOperator.new({}) unless %w[AND OR].include?(operator)
-
-    # Interpolate only this canonical allowlisted SQL keyword, never the raw input.
-    condition['query_operator'] = operator
+    condition['query_operator'] = condition['query_operator'].to_s.upcase
+    raise CustomExceptions::CustomFilter::InvalidQueryOperator.new({}) unless %w[AND OR].include?(condition['query_operator'])
   end
 
   def conversation_status_values(values)
