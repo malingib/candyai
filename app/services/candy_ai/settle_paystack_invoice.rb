@@ -7,9 +7,7 @@ class CandyAI::SettlePaystackInvoice
       transaction.lock!
       transaction.reload
       next({ duplicate: true, settled: true }) if transaction.status == 'success'
-      unless transaction.status.in?(%w[initializing pending])
-        next mark_for_review(transaction, 'Checkout is not in a settleable state')
-      end
+      next mark_for_review(transaction, 'Checkout is not in a settleable state') unless transaction.status.in?(%w[initializing pending])
       unless payment_matches?(transaction, invoice, verified)
         next mark_for_review(transaction, 'Verified Paystack transaction did not match the invoice')
       end
