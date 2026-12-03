@@ -63,5 +63,4 @@ class CandyAI::KnowledgeChunking
     chunks
   end
 
-  private_class_method :split
 end
