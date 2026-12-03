@@ -6,11 +6,12 @@ class CandyAI::Invoice < ApplicationRecord
   STATUSES = %w[issued paid void].freeze
 
   belongs_to :account
-  belongs_to :account_subscription, class_name: 'CandyAI::AccountSubscription', optional: true
-  belongs_to :billing_plan, class_name: 'CandyAI::BillingPlan', optional: true
-  has_many :items, class_name: 'CandyAI::InvoiceItem', foreign_key: :invoice_id, dependent: :destroy
-  has_many :payments, class_name: 'CandyAI::InvoicePayment', foreign_key: :invoice_id, dependent: :restrict_with_error
-  has_many :paystack_transactions, class_name: 'CandyAI::PaystackTransaction', foreign_key: :invoice_id,
+  belongs_to :account_subscription, optional: true
+  belongs_to :billing_plan, optional: true
+  has_many :items, class_name: 'CandyAI::InvoiceItem', inverse_of: :invoice, dependent: :destroy
+  has_many :payments, class_name: 'CandyAI::InvoicePayment', inverse_of: :invoice,
+                      dependent: :restrict_with_error
+  has_many :paystack_transactions, class_name: 'CandyAI::PaystackTransaction', inverse_of: :invoice,
                                    dependent: :restrict_with_error
 
   validates :invoice_number, :billing_email_snapshot, presence: true
