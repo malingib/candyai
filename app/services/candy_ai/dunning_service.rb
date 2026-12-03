@@ -22,7 +22,7 @@ class CandyAI::DunningService
   end
   private_class_method :process_invoice
 
-  def self.mark_past_due(subscription, invoice, now)
+  def self.mark_past_due(subscription, invoice, _now)
     return if subscription.status.in?(%w[suspended canceled])
 
     attributes = { status: 'past_due' }
@@ -56,7 +56,7 @@ class CandyAI::DunningService
   private_class_method :notify_if_due
 
   def self.configured_grace_days
-    value = ENV['CANDYAI_BILLING_GRACE_PERIOD_DAYS']
+    value = ENV.fetch('CANDYAI_BILLING_GRACE_PERIOD_DAYS', nil)
     return if value.blank?
 
     days = Integer(value, 10)
