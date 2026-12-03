@@ -50,7 +50,7 @@ RSpec.describe CandyAI::PreparePaystackCheckout do
 
     transaction = described_class.call(invoice: invoice)
 
-    expect(transaction).to be_pending
+    expect(transaction.status).to eq('pending')
     expect(transaction.authorization_url).to eq('https://checkout.paystack.com/example')
     expect(transaction.reference).to start_with('CANDYAI-')
   end
