@@ -2,6 +2,16 @@
 
 # CandyAI routes are isolated from the upstream Chatwoot routes.
 Rails.application.routes.append do
+
+  get '/api/v1/accounts/:account_id/candy_ai/billing',
+      to: 'api/v1/accounts/candy_ai_billing#show'
+  post '/api/v1/accounts/:account_id/candy_ai/billing/invoices',
+       to: 'api/v1/accounts/candy_ai_billing#create_invoice'
+  post '/api/v1/accounts/:account_id/candy_ai/billing/checkout',
+       to: 'api/v1/accounts/candy_ai_billing#checkout'
+  post '/webhooks/paystack',
+       to: 'webhooks/paystack#receive'
+
   get '/api/v1/accounts/:account_id/candy_ai',
       to: 'api/v1/accounts/candy_ai#show'
   put '/api/v1/accounts/:account_id/candy_ai',
