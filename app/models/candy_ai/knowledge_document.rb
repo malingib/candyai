@@ -20,7 +20,7 @@ class CandyAI::KnowledgeDocument < ApplicationRecord
   scope :for_inbox, ->(inbox) { where(inbox: [nil, inbox]) }
 
   before_save :clear_stale_embedding, if: :embedding_source_changed?
-  after_commit :refresh_chunks, on: [:create, :update], if: :chunk_refresh_required?
+  after_save :refresh_chunks, if: :chunk_refresh_required?
   after_commit :enqueue_embedding, on: [:create, :update], if: :embedding_refresh_required?
 
   def archive!
