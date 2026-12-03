@@ -105,7 +105,8 @@ class CandyAI::KnowledgeRetrieval
     ranked_lists.each do |results|
       results.each do |result|
         key = result.document.id
-        documents[key] ||= result
+        existing = documents[key]
+        documents[key] = result if existing.nil? || result.content.to_s.length < existing.content.to_s.length
         scores[key] += result.score
       end
     end
