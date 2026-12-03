@@ -8,6 +8,10 @@ on:
       - master
       - candyai/implementation-hardening
   pull_request:
+    paths-ignore:
+      - '.github/workflows/publish_foss_docker.yml'
+      - 'docs/**'
+      - '*.md'
   workflow_dispatch:
 
 concurrency:
