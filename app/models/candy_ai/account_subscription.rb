@@ -11,6 +11,7 @@ class CandyAI::AccountSubscription < ApplicationRecord
 
   validates :status, inclusion: { in: STATUSES }
   validates :currency, inclusion: { in: %w[KES USD] }
-  validates :monthly_price_minor, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :price_minor, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :billing_interval, inclusion: { in: %w[month year] }
   validates :billing_email, format: { with: /\A[^@\s]+@[^@\s]+\.[^@\s]+\z/ }
 end
