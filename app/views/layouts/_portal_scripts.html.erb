@@ -6,7 +6,7 @@
       if (!viewTracked) {
         viewTracked = true;
         const img = new Image();
-        img.src = '<%= request.base_url %>/hc/<%= @portal.slug %>/articles/<%= @article.slug %>.png';
+        img.src = <%= json_escape("#{request.base_url}/hc/#{@portal.slug}/articles/#{@article.slug}.png".to_json) %>;
       }
     };
 
@@ -76,27 +76,41 @@ html.light {
 
 <script>
   window.portalConfig = {
-    portalSlug: '<%= @portal.slug %>',
-    portalColor: '<%= @portal.color %>',
-    theme: '<%= @theme_from_params %>',
-    customDomain: '<%= @portal.custom_domain %>',
-    hostURL: '<%= ENV.fetch('FRONTEND_URL', '') %>',
-    localeCode: '<%= @locale %>',
+    portalSlug: <%= json_escape(@portal.slug.to_json) %>,
+    portalColor: <%= json_escape(@portal.color.to_json) %>,
+    theme: <%= json_escape(@theme_from_params.to_json) %>,
+    customDomain: <%= json_escape(@portal.custom_domain.to_json) %>,
+    hostURL: <%= json_escape(ENV.fetch('FRONTEND_URL', '').to_json) %>,
+    localeCode: <%= json_escape(@locale.to_json) %>,
     searchTranslations: {
-      searchPlaceholder: '<%= I18n.t('public_portal.search.search_placeholder') %>',
-      emptyPlaceholder: '<%= I18n.t('public_portal.search.empty_placeholder') %>',
-      loadingPlaceholder: '<%= I18n.t('public_portal.search.loading_placeholder') %>',
-      resultsTitle: '<%= I18n.t('public_portal.search.results_title') %>',
-      submit: '<%= I18n.t('public_portal.search.submit') %>',
+      searchPlaceholder: <%= json_escape(I18n.t('public_portal.search.search_placeholder').to_json) %>,
+      emptyPlaceholder: <%= json_escape(I18n.t('public_portal.search.empty_placeholder').to_json) %>,
+      loadingPlaceholder: <%= json_escape(I18n.t('public_portal.search.loading_placeholder').to_json) %>,
+      resultsTitle: <%= json_escape(I18n.t('public_portal.search.results_title').to_json) %>,
+      submit: <%= json_escape(I18n.t('public_portal.search.submit').to_json) %>,
     },
-    isPlainLayoutEnabled: '<%= @is_plain_layout_enabled %>',
-    tocHeader: '<%= I18n.t('public_portal.toc_header') %>'
+    isPlainLayoutEnabled: <%= @is_plain_layout_enabled.to_json %>,
+    tocHeader: <%= json_escape(I18n.t('public_portal.toc_header').to_json) %>
   };
 </script>
 <% if @portal.channel_web_widget.present? && !@is_plain_layout_enabled %>
 <script>
   window.chatwootSettings = window.chatwootSettings || {};
-  window.chatwootSettings.locale = '<%= @locale %>';
+  window.chatwootSettings.locale = <%= json_escape(@locale.to_json) %>;
 </script>
-<%= @portal.channel_web_widget.web_widget_script.html_safe %>
+<%= javascript_tag do %>
+  (function(d,t) {
+    var BASE_URL = <%= json_escape(ENV.fetch('FRONTEND_URL', '').to_json) %>;
+    var g = d.createElement(t), s = d.getElementsByTagName(t)[0];
+    g.src = BASE_URL + "/packs/js/sdk.js";
+    g.async = true;
+    s.parentNode.insertBefore(g, s);
+    g.onload = function() {
+      window.chatwootSDK.run({
+        websiteToken: <%= json_escape(@portal.channel_web_widget.website_token.to_json) %>,
+        baseUrl: BASE_URL
+      });
+    };
+  })(document, "script");
+<% end %>
 <% end %>
