@@ -65,7 +65,7 @@ RSpec.describe CandyAI::SettlePaystackInvoice do
     expect(invoice.reload.status).to eq('paid')
     expect(invoice.payments.where(method: 'paystack').count).to eq(1)
     expect(transaction.reload.status).to eq('success')
-    expect(CandyAI::AccountSubscription.find_by!(account: account)).to be_active
+    expect(CandyAI::AccountSubscription.find_by!(account: account).status).to eq('active')
   end
 
   it 'is idempotent when the same transaction is processed again' do
