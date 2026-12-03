@@ -30,13 +30,13 @@ class CandyAI::PreparePaystackCheckout
     end
 
     invoice.paystack_transactions.create!(
-        account: invoice.account,
-        reference: "CANDYAI-#{SecureRandom.uuid}",
-        amount_minor: invoice.balance_minor,
-        currency: invoice.currency,
-        customer_email: invoice.billing_email_snapshot,
-        status: 'initializing'
-      )
+      account: invoice.account,
+      reference: "CANDYAI-#{SecureRandom.uuid}",
+      amount_minor: invoice.balance_minor,
+      currency: invoice.currency,
+      customer_email: invoice.billing_email_snapshot,
+      status: 'initializing'
+    )
   end
   private_class_method :reserve_or_reuse
 
@@ -68,7 +68,7 @@ class CandyAI::PreparePaystackCheckout
   private_class_method :initialize_checkout
 
   def self.initialize_provider_checkout(transaction, invoice)
-    CandyAI::PaystackClient.new.initialize_transaction({
+    CandyAI::PaystackClient.new.initialize_transaction(
       email: transaction.customer_email,
       amount_minor: transaction.amount_minor,
       currency: transaction.currency,
@@ -80,7 +80,7 @@ class CandyAI::PreparePaystackCheckout
         invoice_id: invoice.id,
         invoice_number: invoice.invoice_number
       }
-    })
+    )
   end
   private_class_method :initialize_provider_checkout
 
