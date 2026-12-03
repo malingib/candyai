@@ -35,10 +35,14 @@ class CandyAI::ProcessPaystackEventJob < ApplicationJob
 
     client = CandyAI::PaystackClient.new
     verified = client.verify_transaction(transaction.reference)
-    raise CandyAI::PaystackClient::Error, 'Paystack verification did not confirm success' unless verified['status'] == 'success'
+    unless verified['status'] == 'success'
+      raise CandyAI::PaystackClient::Error, 'Paystack verification did not confirm success'
+    end
 
     expected_domain = client.test_mode? ? 'test' : 'live'
-    raise CandyAI::PaystackClient::Error, 'Paystack transaction environment mismatch' unless verified['domain'] == expected_domain
+    unless verified['domain'] == expected_domain
+      raise CandyAI::PaystackClient::Error, 'Paystack transaction environment mismatch'
+    end
 
     result = CandyAI::SettlePaystackInvoice.call(transaction: transaction, verified: verified)
     Rails.logger.warn("CandyAI Paystack payment requires review: #{transaction.reference}") if result[:requires_review]
