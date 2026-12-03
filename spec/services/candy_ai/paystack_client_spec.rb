@@ -31,11 +31,13 @@ RSpec.describe CandyAI::PaystackClient do
         )
 
       result = client.initialize_transaction(
-        email: 'Billing@example.com',
-        amount_minor: 250_000,
-        currency: 'kes',
-        reference: 'CANDYAI-invoice-123',
-        metadata: { invoice_id: '123' }
+        {
+          email: 'Billing@example.com',
+          amount_minor: 250_000,
+          currency: 'kes',
+          reference: 'CANDYAI-invoice-123',
+          metadata: { invoice_id: '123' }
+        }
       )
 
       expect(result['authorization_url']).to eq('https://checkout.paystack.com/example')
