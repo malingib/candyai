@@ -18,9 +18,13 @@ class CreateCandyAIBilling < ActiveRecord::Migration[7.0]
     end
     add_index :candy_ai_billing_plans, :key, unique: true
     add_check_constraint :candy_ai_billing_plans, "currency IN ('KES', 'USD')", name: 'candy_ai_billing_plans_currency'
-    add_check_constraint :candy_ai_billing_plans, 'price_minor >= 0 AND setup_fee_minor >= 0', name: 'candy_ai_billing_plans_nonnegative_prices'
-    add_check_constraint :candy_ai_billing_plans, 'billing_interval_count > 0', name: 'candy_ai_billing_plans_interval_count'
-    add_check_constraint :candy_ai_billing_plans, "billing_interval IN ('month', 'year')", name: 'candy_ai_billing_plans_interval'
+    add_check_constraint :candy_ai_billing_plans,
+                         'price_minor >= 0 AND setup_fee_minor >= 0',
+                         name: 'candy_ai_billing_plans_nonnegative_prices'
+    add_check_constraint :candy_ai_billing_plans, 'billing_interval_count > 0',
+                         name: 'candy_ai_billing_plans_interval_count'
+    add_check_constraint :candy_ai_billing_plans, "billing_interval IN ('month', 'year')",
+                         name: 'candy_ai_billing_plans_interval'
 
     create_table :candy_ai_account_subscriptions do |t|
       t.references :account, type: :integer, null: false, foreign_key: true, index: { unique: true }
@@ -47,8 +51,10 @@ class CreateCandyAIBilling < ActiveRecord::Migration[7.0]
     add_check_constraint :candy_ai_account_subscriptions,
                          "currency IN ('KES', 'USD') AND price_minor >= 0",
                          name: 'candy_ai_account_subscriptions_price'
-    add_check_constraint :candy_ai_account_subscriptions, "billing_interval IN ('month', 'year')", name: 'candy_ai_account_subscriptions_interval'
-    add_check_constraint :candy_ai_account_subscriptions, 'billing_interval_count > 0', name: 'candy_ai_account_subscriptions_interval_count'
+    add_check_constraint :candy_ai_account_subscriptions, "billing_interval IN ('month', 'year')",
+                         name: 'candy_ai_account_subscriptions_interval'
+    add_check_constraint :candy_ai_account_subscriptions, 'billing_interval_count > 0',
+                         name: 'candy_ai_account_subscriptions_interval_count'
 
     create_table :candy_ai_invoices do |t|
       t.string :invoice_number, null: false
@@ -80,8 +86,10 @@ class CreateCandyAIBilling < ActiveRecord::Migration[7.0]
       t.bigint :unit_amount_minor, null: false
       t.timestamps
     end
-    add_check_constraint :candy_ai_invoice_items, 'quantity BETWEEN 1 AND 10000', name: 'candy_ai_invoice_items_quantity'
-    add_check_constraint :candy_ai_invoice_items, "item_type IN ('subscription', 'setup_fee', 'other')", name: 'candy_ai_invoice_items_type'
+    add_check_constraint :candy_ai_invoice_items, 'quantity BETWEEN 1 AND 10000',
+                         name: 'candy_ai_invoice_items_quantity'
+    add_check_constraint :candy_ai_invoice_items, "item_type IN ('subscription', 'setup_fee', 'other')",
+                         name: 'candy_ai_invoice_items_type'
     add_check_constraint :candy_ai_invoice_items, 'unit_amount_minor >= 0', name: 'candy_ai_invoice_items_price'
 
     create_table :candy_ai_paystack_transactions do |t|
@@ -106,7 +114,8 @@ class CreateCandyAIBilling < ActiveRecord::Migration[7.0]
     add_index :candy_ai_paystack_transactions, :invoice_id, unique: true,
               where: "status IN ('initializing', 'pending')", name: 'idx_candy_ai_paystack_open_invoice'
     add_check_constraint :candy_ai_paystack_transactions, 'amount_minor > 0', name: 'candy_ai_paystack_amount_positive'
-    add_check_constraint :candy_ai_paystack_transactions, "currency IN ('KES', 'USD')", name: 'candy_ai_paystack_currency'
+    add_check_constraint :candy_ai_paystack_transactions, "currency IN ('KES', 'USD')",
+                         name: 'candy_ai_paystack_currency'
     add_check_constraint :candy_ai_paystack_transactions,
                          "status IN ('initializing', 'pending', 'success', 'failed', 'review')",
                          name: 'candy_ai_paystack_status'
@@ -123,7 +132,8 @@ class CreateCandyAIBilling < ActiveRecord::Migration[7.0]
     end
     add_index :candy_ai_invoice_payments, :reference, unique: true,
               where: "method = 'paystack' AND reference <> ''", name: 'idx_candy_ai_invoice_payments_paystack_ref'
-    add_check_constraint :candy_ai_invoice_payments, 'amount_minor > 0', name: 'candy_ai_invoice_payments_amount_positive'
+    add_check_constraint :candy_ai_invoice_payments, 'amount_minor > 0',
+                         name: 'candy_ai_invoice_payments_amount_positive'
     add_check_constraint :candy_ai_invoice_payments,
                          "method IN ('paystack', 'bank_transfer', 'manual')",
                          name: 'candy_ai_invoice_payments_method'
