@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
+require 'digest'
+require 'json'
+
 class Webhooks::PaystackController < ActionController::API
   MAX_BODY_BYTES = 256.kilobytes
 
   def receive
     secret_key = ENV['PAYSTACK_SECRET_KEY'].to_s
     webhook_secret = ENV['PAYSTACK_WEBHOOK_SECRET'].to_s
-    return head :service_unavailable if secret_key.blank? || webhook_secret.blank?
+    return head :service_unavailable if secret_key.blank?
 
     raw_body = request.body.read
     return head :bad_request if raw_body.blank? || raw_body.bytesize > MAX_BODY_BYTES
@@ -28,7 +31,7 @@ class Webhooks::PaystackController < ActionController::API
     event = CandyAI::PaystackEvent.create_or_find_by!(event_key: event_key) do |record|
       record.event_type = event_type.first(100)
       record.reference = reference
-      record.payload = payload
+      record.payload = { 'event' => event_type, 'data' => { 'reference' => reference, 'gateway_response' => payload.dig('data', 'gateway_response').to_s.first(300) } }
       record.signature_verified_at = Time.current
     end
 
