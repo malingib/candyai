@@ -113,8 +113,9 @@ RSpec.describe 'Inboxes API', type: :request do
       end
 
       it 'serializes a safe web widget installation script for web widget inboxes' do
-        widget_channel = create(:channel_web_widget, account: account, website_url: 'https://example.com')
-        widget_inbox = create(:inbox, channel: widget_channel, account: account)
+        widget_inbox = create(:inbox, account: account)
+        widget_channel = widget_inbox.channel
+        widget_channel.update!(website_url: 'https://example.com')
 
         get "/api/v1/accounts/#{account.id}/inboxes/#{widget_inbox.id}",
             headers: admin.create_new_auth_token,
