@@ -29,11 +29,10 @@ Last updated: 2026-12-03
 
 ## Current verification
 
-- The latest full CE CI run before the response-job fix had 487 examples with three failures in `CandyAI::RespondToMessageJob`.
-- The hardening branch now fixes stale-message ordering, response idempotency, and preservation of `waiting_since` during bot handoff.
-- The workflow also removes unsupported inputs from `pnpm/action-setup`.
-- CI for the corrective commits is running; do not mark the suite green until the GitHub Actions run completes successfully.
-- Brakeman now scans the Community Edition tree only. The latest completed CE scan reported four medium-confidence findings: two intentionally extensible JSON metadata fields, Slack's dynamic event payload, and the generated widget script (its environment URL and secure token are now JSON-encoded). The full report remains visible and non-blocking while these design-specific findings are reviewed; a separate Brakeman gate now fails on any High-confidence finding. Bundle Audit reported no known Ruby dependency vulnerabilities.
+- The hardening branch fixes stale-message ordering, response idempotency, and preservation of `waiting_since` during bot handoff.
+- The web-widget inbox API regression is fixed in the API view; dynamic values are JSON-escaped and the GET inbox endpoint has a regression spec.
+- Full CI #357 and MFA #356 passed after the latest regression-test correction.
+- Brakeman scans the Community Edition tree only, with a separate gate for High-confidence findings. Confirm the current scan's detailed findings before release; do not infer that a clean security gate constitutes legal or operational approval.
 
 ## Remaining release gates
 
@@ -55,7 +54,7 @@ Last updated: 2026-12-03
 
 ### Runtime and operational gates
 
-- [ ] Run the complete CI suite green, including all backend shards, frontend tests, lint, dependency audit, and security checks.
+- [x] Run the complete CI suite green, including all 16 backend shards, frontend tests, lint, dependency audit, and security checks. Latest verified runs: Full CI #357 (`47052943590`) and MFA #356 (`47052943510`), both successful on commit `5cfcf7f44d179e30f91fc57eafa46fcb0da39dd8`.
 - [ ] Run a real Rails + PostgreSQL/pgvector + Redis + Sidekiq boot and smoke test against the release candidate.
 - [ ] Verify embedding generation and semantic retrieval against a configured embeddings-capable provider; verify lexical fallback when embeddings are unavailable.
 - [ ] Test tenant/inbox isolation, permissions, abuse controls, retries, handoff, payment webhook replay, and secret redaction end to end.
