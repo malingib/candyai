@@ -28,7 +28,7 @@ class CandyAI::DunningService
     attributes = { status: 'past_due' }
     grace_days = configured_grace_days
     attributes[:grace_ends_at] = invoice.due_on.in_time_zone.end_of_day + grace_days.days if grace_days && subscription.grace_ends_at.nil?
-    subscription.update!(attributes) if subscription.status == 'active' || attributes[:grace_ends_at]
+    subscription.update!(attributes) if subscription.status.in?(%w[active pending]) || attributes[:grace_ends_at]
   end
   private_class_method :mark_past_due
 
