@@ -64,7 +64,7 @@ RSpec.describe CandyAI::DunningService do
 
     described_class.call(now: Time.current)
     expect(subscription.reload.status).to eq('past_due')
-    expect(subscription.grace_ends_at).to be_within(1.second).of(5.days.from_now)
+    expect(subscription.grace_ends_at).to be_within(1.second).of(invoice.due_on.in_time_zone.end_of_day + 5.days)
 
     described_class.call(now: 6.days.from_now)
     expect(subscription.reload.status).to eq('suspended')
