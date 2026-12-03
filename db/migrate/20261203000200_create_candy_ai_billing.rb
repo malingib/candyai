@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class CreateCandyAIBilling < ActiveRecord::Migration[7.0]
+  # Table declarations are intentionally explicit; helper methods split each schema section.
+  # rubocop:disable Metrics/MethodLength
   def change
     create_billing_plans
     create_account_subscriptions
@@ -182,4 +184,5 @@ class CreateCandyAIBilling < ActiveRecord::Migration[7.0]
                          "status IN ('received', 'processing', 'processed', 'failed')",
                          name: 'candy_ai_paystack_events_status'
   end
+  # rubocop:enable Metrics/MethodLength
 end
