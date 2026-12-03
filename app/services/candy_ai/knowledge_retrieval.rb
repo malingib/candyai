@@ -86,8 +86,8 @@ class CandyAI::KnowledgeRetrieval
       Result.new(document, score, chunk.content) if score.positive?
     end
     ranked = ranked.sort_by { |result| -result.score }
-                     .uniq { |result| result.document.id }
-                     .first(@limit)
+                   .uniq { |result| result.document.id }
+                   .first(@limit)
 
     reciprocal_rank(ranked.map(&:document))
   end
