@@ -63,6 +63,20 @@ RSpec.describe CandyAI::PaystackSignature do
       expect(described_class.valid?(raw_body: body, headers: headers, secret_key: secret_key, now: now)).to be(true)
     end
 
+
+    it 'does not use the legacy signature when a modern header is present without its signing secret' do
+      secret_key = 'sk_test_legacy_secret'
+      legacy_digest = signature(secret_key, body)
+      headers = {
+        'Paystack-Signature' => "t=#{timestamp},v1=whk_test:#{"0" * 128}",
+        'X-Paystack-Signature' => legacy_digest
+      }
+
+      expect(described_class.valid?(
+        raw_body: body, headers: headers, secret_key: secret_key, now: now
+      )).to be(false)
+    end
+
     it 'does not fall back to the legacy header when a modern signature is present but invalid' do
       secret_key = 'sk_test_legacy_secret'
       legacy_digest = signature(secret_key, body)
