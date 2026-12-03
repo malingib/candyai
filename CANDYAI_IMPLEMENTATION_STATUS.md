@@ -33,7 +33,7 @@ Last updated: 2026-12-03
 - The hardening branch now fixes stale-message ordering, response idempotency, and preservation of `waiting_since` during bot handoff.
 - The workflow also removes unsupported inputs from `pnpm/action-setup`.
 - CI for the corrective commits is running; do not mark the suite green until the GitHub Actions run completes successfully.
-- Brakeman remains non-blocking because the inherited source tree reports pre-existing findings. Those findings require triage; a successful workflow alone is not proof that the security review is complete.
+- Brakeman now scans the Community Edition tree only. The latest completed CE scan reported four medium-confidence findings: two intentionally extensible JSON metadata fields, Slack's dynamic event payload, and the generated widget script (its environment URL and secure token are now JSON-encoded). The full report remains visible and non-blocking while these design-specific findings are reviewed; a separate Brakeman gate now fails on any High-confidence finding. Bundle Audit reported no known Ruby dependency vulnerabilities.
 
 ## Remaining release gates
 
