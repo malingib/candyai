@@ -3,7 +3,7 @@
 class CandyAI::KnowledgeRetrieval
   Result = Data.define(:document, :score, :content)
 
-  STOP_WORDS = %w[a an and are as at be by for from in is it of on or that the this to with].freeze
+  STOP_WORDS = %w[a an and are as at be by from in is it of on or that the this to with].freeze
   MAX_CONTEXT_CHARS = 12_000
   MAX_DOCUMENT_CHARS = 2_000
   RECIPROCAL_RANK_CONSTANT = 60
@@ -82,49 +82,60 @@ class CandyAI::KnowledgeRetrieval
     return [] if terms.empty?
 
     ranked = searchable_documents.includes(:knowledge_chunks).flat_map do |document|
-      excerpts = document.knowledge_chunks.sort_by(&:position).map(&:content)
-      excerpts = [document.content] if excerpts.empty?
-
-      excerpts.filter_map do |excerpt|
-        score = lexical_score(document.title, excerpt, terms)
-        Result.new(document, score, excerpt) if score.positive?
-      end
+      lexical_results(document, terms)
     end
-    ranked = ranked.sort_by { |result| -result.score }
-                   .uniq { |result| result.document.id }
-                   .first(@limit)
+    ranked.sort_by! { |result| -result.score }
+    ranked.uniq! { |result| result.document.id }
+    ranked.first(@limit).each_with_index.map do |result, index|
+      Result.new(result.document, rank_score(index), result.content)
+    end
+  end
 
-    ranked.each_with_index.map do |result, index|
-      Result.new(result.document, 1.0 / (RECIPROCAL_RANK_CONSTANT + index + 1), result.content)
+  def lexical_results(document, terms)
+    excerpts = document.knowledge_chunks.sort_by(&:position).map(&:content)
+    excerpts = [document.content] if excerpts.empty?
+    excerpts.filter_map do |excerpt|
+      score = lexical_score(document.title, excerpt, terms)
+      Result.new(document, score, excerpt) if score.positive?
     end
   end
 
   def reciprocal_rank(documents)
     documents.each_with_index.map do |document, index|
-      Result.new(document, 1.0 / (RECIPROCAL_RANK_CONSTANT + index + 1), document.content)
+      Result.new(document, rank_score(index), document.content)
     end
   end
 
   def reciprocal_rank_fusion(*ranked_lists)
     scores = Hash.new(0.0)
-    documents = {}
-
-    ranked_lists.each do |results|
-      results.each do |result|
-        key = result.document.id
-        existing = documents[key]
-        documents[key] = result if existing.nil? || result.content.to_s.length < existing.content.to_s.length
-        scores[key] += result.score
-      end
+    results_by_document = {}
+    ranked_lists.flatten.each do |result|
+      accumulate_rank(result, scores, results_by_document)
     end
 
     scores.sort_by { |_id, score| -score }.first(@limit).map do |id, score|
-      Result.new(documents.fetch(id).document, score, documents.fetch(id).content)
+      result = results_by_document.fetch(id)
+      Result.new(result.document, score, result.content)
     end
   end
 
+  def accumulate_rank(result, scores, results_by_document)
+    key = result.document.id
+    existing = results_by_document[key]
+    if existing.nil? || result.content.to_s.length < existing.content.to_s.length
+      results_by_document[key] = result
+    end
+    scores[key] += result.score
+  end
+
+  def rank_score(index)
+    1.0 / (RECIPROCAL_RANK_CONSTANT + index + 1)
+  end
+
   def search_terms
-    @query.scan(/[[:alnum:]_-]+/).reject { |term| term.length < 3 || STOP_WORDS.include?(term) }.uniq
+    @query.scan(/[[:alnum:]_-]+/).reject do |term|
+      term.length < 3 || STOP_WORDS.include?(term)
+    end.uniq
   end
 
   def searchable_documents
