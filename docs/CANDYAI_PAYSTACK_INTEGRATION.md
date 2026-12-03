@@ -2,57 +2,74 @@
 
 ## Reference implementation
 
-This integration is adapted from the production-oriented Paystack flow in MobiWave WA, especially:
+This integration is adapted from the MobiWave WA Paystack flow:
 
-- Server-side hosted checkout initialization with the amount loaded from the trusted billing ledger.
-- Raw-body webhook signature verification, preferring the timestamped `Paystack-Signature` header and supporting the deprecated `X-Paystack-Signature` during migration.
-- Independent server-side Transaction Verify API confirmation before granting subscription access.
-- Unique provider references, transaction idempotency, tenant/account ownership checks, amount/currency/email matching, and manual review on mismatches.
-- KES amounts represented in the smallest currency unit (KES cents) in the Paystack API.
+- Server-side hosted checkout with amounts read from the trusted invoice ledger.
+- Timestamped raw-body webhook signature verification, with legacy signature transition support.
+- Independent server-side Transaction Verify API confirmation before granting access.
+- Unique references, idempotent payment processing, account ownership checks, amount/currency/email matching, and manual review on mismatches.
+- KES amounts represented in the smallest currency unit (KES cents).
 
-CandyAI is Rails/PostgreSQL, so the implementation is being ported to Rails services and account-scoped persistence rather than copying MobiWave WA's Supabase Edge Functions and tenant schema.
+CandyAI is Rails/PostgreSQL, so the payment flow is ported to Rails services, Active Record persistence, and Sidekiq jobs. MobiWave WA's Supabase Edge Functions and tenant schema are not copied into the Rails application.
 
-## Implemented in this phase
+## Implemented
 
 - `CandyAI::PaystackSignature` verifies the exact raw request body using HMAC-SHA512.
 - Timestamped `Paystack-Signature` signatures enforce a 300-second clock-skew window and support multiple `v1` signatures during signing-secret rotation.
-- Deprecated `X-Paystack-Signature` verification is retained only as a migration fallback.
-- An invalid modern signature never falls back to the legacy header.
-- `CandyAI::PaystackClient` initializes hosted transactions and verifies references server-side.
-- The API client validates email, positive integer minor-unit amounts, supported currencies, references, and metadata size; it applies network timeouts and never exposes the secret key to the browser.
+- Deprecated `X-Paystack-Signature` verification is retained as a migration fallback; an invalid modern signature does not fall back to the legacy header when the modern signing secret is configured.
+- `CandyAI::PaystackClient` initializes hosted transactions and verifies references server-side. It validates customer email, positive integer minor-unit amounts, supported currencies, references, metadata size, callback URL scheme, and applies network timeouts.
+- Account-scoped plan, subscription, invoice, invoice-item, invoice-payment, Paystack-transaction, and webhook-event persistence.
+- Admin-only account billing API routes to list available plans/invoices, issue an invoice from a persisted plan, and initialize hosted checkout.
+- A public `POST /webhooks/paystack` endpoint verifies the signature before storing a minimal event payload and enqueueing background processing.
+- Sidekiq event processing independently verifies successful transactions with Paystack before settlement.
+- Atomic invoice settlement, subscription activation only for a verified subscription line item, setup-fee-once behavior, duplicate checkout reuse, and manual-review state for amount/currency/email/reference/invoice mismatches.
+- Unique database indexes protect provider references, gateway transaction IDs, payment references, one open invoice per account, and one open checkout per invoice.
 - Paystack secret parameter names are filtered from Rails request logs.
+
+The migration and new regression specs are committed on `candyai/implementation-hardening`. Fresh CI verification is still required; do not treat the new code as production-verified until the relevant test, lint, and security jobs pass.
 
 ## Server configuration
 
 Set these only in the Rails server's secret environment:
 
-- `PAYSTACK_SECRET_KEY`: Paystack test secret key for non-production verification; live secret key only after acceptance.
-- `PAYSTACK_WEBHOOK_SECRET`: Paystack webhook signing secret (`whsec_...`).
+- `PAYSTACK_SECRET_KEY`: use the Test Secret Key (`sk_test_...`) for acceptance. Configure a Live Secret Key only after test acceptance and release approval.
+- `PAYSTACK_WEBHOOK_SECRET`: the Paystack webhook signing secret (`whsec_...`). Keep test and live signing secrets separate.
+- `PAYSTACK_CALLBACK_URL` (optional): an HTTPS URL on the CandyAI application to return the customer after checkout.
 
-Never set either value as a `VITE_*` variable, expose it to browser code, commit it, or include it in a database migration. Keep test and live credentials separate.
+Never set these as `VITE_*` variables, expose them to browser code, commit them, or include them in migrations. The API secret key is used only by Rails.
 
-## Required payment flow
+Configure the Paystack webhook URL as:
 
-1. An authenticated account administrator selects a plan or an issued invoice.
-2. Rails loads the authoritative amount, currency, billing email, and account ownership from persisted billing records. The browser cannot set the amount or account ID used for settlement.
-3. Rails creates or reuses one pending transaction for that invoice/plan period and initializes Paystack hosted checkout.
+`https://<CandyAI-host>/webhooks/paystack`
+
+## API flow
+
+- `GET /api/v1/accounts/:account_id/candy_ai/billing` — list active plans, the account subscription, and invoices.
+- `POST /api/v1/accounts/:account_id/candy_ai/billing/invoices` — create or reuse an invoice for a persisted active plan. Accepts a plan key and optional billing contact details; the amount always comes from the database plan.
+- `POST /api/v1/accounts/:account_id/candy_ai/billing/checkout` — initialize or reuse Paystack hosted checkout for an invoice owned by the authenticated account.
+
+These endpoints require an account administrator. The webhook endpoint is public but accepts only valid Paystack signatures.
+
+## Payment lifecycle
+
+1. An authenticated account administrator chooses a persisted plan.
+2. Rails loads the plan price, currency, billing interval, setup fee, and account ownership from PostgreSQL. The browser cannot set the charge amount.
+3. Rails creates or reuses one outstanding invoice and one pending checkout for it.
 4. Paystack returns the hosted authorization URL; the browser is redirected to Paystack and never receives the secret key.
-5. The public webhook endpoint reads and verifies the exact raw body, acknowledges only verified events, and enqueues idempotent processing.
-6. The processor loads the local pending transaction, verifies the reference with Paystack's Transaction Verify API, and matches success status, amount, currency, customer email, and reference.
-7. A database transaction settles the invoice/payment once and activates or extends the subscription only when the verified payment matches the expected billing obligation.
-8. Duplicate deliveries are harmless. Unknown references, mismatches, stale or invalid signatures, reversals, and ambiguous states do not grant access and are routed to reconciliation.
+5. The webhook endpoint verifies the exact raw body, persists a minimal event record, and queues Sidekiq processing.
+6. For `charge.success`, the worker verifies the transaction reference with Paystack's Transaction Verify API and checks success status, amount, currency, customer email, reference, and test/live environment.
+7. A database transaction records the payment once, marks the invoice paid, and activates or extends the subscription only when the invoice includes a subscription line item.
+8. Duplicate deliveries are harmless. Unknown references and mismatches do not grant access; mismatches enter manual review.
 
-The customer return/callback URL is not proof of payment. A verified webhook and/or server-side Transaction Verify response is required before fulfilment.
+The customer return/callback URL is not proof of payment. Fulfilment depends on a signed webhook and independent server-side verification. Paystack's hosted checkout uses the merchant account's settlement configuration; do not send customer workspace M-Pesa Till, shortcode, consumer key, or passkey values to Paystack.
 
-## Not yet implemented
+## Remaining work
 
-The signature verifier and API client are foundations only. The following remain release-blocking:
+- A platform-owner plan-management interface and controlled creation/update of plan records.
+- Actual CandyAI plan prices, billing intervals, included usage, overage rules, and suspension policy. These are deliberately not seeded or hard-coded.
+- Automated renewal invoice generation, failed-payment grace periods, cancellation, dunning, and reconciliation workflows.
+- Enforcement of plan entitlements against the existing AI usage-event ledger.
+- Customer-facing billing/usage UI and platform billing administration.
+- End-to-end test-mode acceptance covering success, failure, abandoned checkout, duplicate/replayed events, invalid/stale signatures, amount/currency/email mismatches, concurrency, and settlement reconciliation.
 
-- Account-scoped plans, subscriptions, invoices, and Paystack transaction persistence.
-- Authenticated checkout and public webhook controllers/routes.
-- Webhook event inbox, durable background processing, and duplicate/replay protection.
-- Transaction verification and atomic settlement, including mismatch/manual-review handling.
-- Plan entitlement enforcement, renewal, cancellation, grace periods, failed-payment handling, and reconciliation.
-- Billing admin/customer views and end-to-end test-mode acceptance.
-
-Do not enable live payments or claim subscription billing is operational until these gates are complete and tested.
+Do not enable live payments or claim subscription billing is operational until these gates and fresh CI/runtime verification are complete.
