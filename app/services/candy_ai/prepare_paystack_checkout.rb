@@ -14,10 +14,8 @@ class CandyAI::PreparePaystackCheckout
   end
 
   def self.reserve_checkout(invoice)
-    reused = false
     transaction = invoice.with_lock { reserve_or_reuse(invoice) }
-    reused = transaction.authorization_url.present?
-    [transaction, reused]
+    [transaction, transaction.authorization_url.present?]
   end
   private_class_method :reserve_checkout
 
