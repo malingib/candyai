@@ -110,11 +110,10 @@ module Filters::FilterHelper
   end
 
   def validate_single_condition(condition)
-    return if condition['query_operator'].nil?
-    return if condition['query_operator'].empty?
+    return if condition['query_operator'].blank?
 
-    operator = condition['query_operator'].upcase
-    raise CustomExceptions::CustomFilter::InvalidQueryOperator.new({}) unless %w[AND OR].include?(operator)
+    condition['query_operator'] = condition['query_operator'].to_s.upcase
+    raise CustomExceptions::CustomFilter::InvalidQueryOperator.new({}) unless %w[AND OR].include?(condition['query_operator'])
   end
 
   def conversation_status_values(values)

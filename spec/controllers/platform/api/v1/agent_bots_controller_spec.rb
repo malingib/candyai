@@ -119,6 +119,30 @@ RSpec.describe 'Platform Agent Bot API', type: :request do
         expect(data['name']).to eq('test')
         expect(platform_app.platform_app_permissibles.first.permissible_id).to eq data['id']
       end
+
+      it 'creates an account-scoped bot only when the platform app is permitted for that account' do
+        permitted_account = create(:account)
+        create(:platform_app_permissible, platform_app: platform_app, permissible: permitted_account)
+
+        post '/platform/api/v1/agent_bots/',
+             params: { name: 'account bot', account_id: permitted_account.id },
+             headers: { api_access_token: platform_app.access_token.token }, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(AgentBot.find(response.parsed_body['id']).account).to eq(permitted_account)
+      end
+
+      it 'rejects an account-scoped bot when the platform app is not permitted for that account' do
+        unpermitted_account = create(:account)
+
+        expect do
+          post '/platform/api/v1/agent_bots/',
+               params: { name: 'blocked bot', account_id: unpermitted_account.id },
+               headers: { api_access_token: platform_app.access_token.token }, as: :json
+        end.not_to change(AgentBot, :count)
+
+        expect(response).to have_http_status(:not_found)
+      end
     end
   end
 

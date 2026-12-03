@@ -23,10 +23,10 @@ class Messages::MessageBuilder
 
   def perform
     @message = @conversation.messages.build(message_params)
+    @message.preserve_waiting_since = @params[:preserve_waiting_since] == true
     process_attachments
     process_emails
-    # When the message has no quoted content, it will just be rendered as a regular message
-    # The frontend is equipped to handle this case
+    # The frontend renders messages without quoted content as regular messages.
     process_email_content
     @message.save!
     @message
@@ -156,9 +156,7 @@ class Messages::MessageBuilder
     }.merge(external_created_at).merge(automation_rule_id).merge(campaign_id).merge(template_params)
   end
 
-  def email_inbox?
-    @conversation.inbox&.inbox_type == 'Email'
-  end
+  def email_inbox? = @conversation.inbox&.inbox_type == 'Email'
 
   def should_process_email_content?
     email_inbox? && !@private && @message.content.present?

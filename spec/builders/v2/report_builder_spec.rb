@@ -7,6 +7,11 @@ describe V2::ReportBuilder do
   let_it_be(:label_2) { create(:label, title: 'Label_2', account: account) }
 
   describe '#timeseries' do
+    it 'does not dispatch arbitrary metric methods' do
+      builder = described_class.new(account, { metric: 'destroy_all' })
+      expect(builder.timeseries).to eq({})
+    end
+
     # Use before_all to share expensive setup across all tests in this describe block
     # This runs once instead of 21 times, dramatically speeding up the suite
     before_all do

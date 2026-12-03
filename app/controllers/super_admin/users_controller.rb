@@ -15,7 +15,7 @@ class SuperAdmin::UsersController < SuperAdmin::ApplicationController
   end
 
   def update
-    requested_resource.skip_reconfirmation! if resource_params[:confirmed_at].present?
+    requested_resource.skip_reconfirmation! if params.dig(resource_name, :confirmed_at).present?
     super
   end
 

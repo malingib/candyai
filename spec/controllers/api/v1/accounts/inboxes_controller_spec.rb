@@ -112,6 +112,22 @@ RSpec.describe 'Inboxes API', type: :request do
         expect(JSON.parse(response.body, symbolize_names: true)[:id]).to eq(inbox.id)
       end
 
+      it 'serializes a safe web widget installation script for web widget inboxes' do
+        widget_inbox = create(:inbox, account: account)
+        widget_channel = widget_inbox.channel
+        widget_channel.update!(website_url: 'https://example.com')
+
+        get "/api/v1/accounts/#{account.id}/inboxes/#{widget_inbox.id}",
+            headers: admin.create_new_auth_token,
+            as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(response).to conform_schema(200)
+        script = response.parsed_body['web_widget_script']
+        expect(script).to be_a(String)
+        expect(script).to include('<script', 'chatwootSDK.run', widget_channel.website_token, '/packs/js/sdk.js')
+      end
+
       it 'returns reauthorization_required for embedded signup whatsapp channel when reauth required' do
         whatsapp_channel = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
                                                      validate_provider_config: false)

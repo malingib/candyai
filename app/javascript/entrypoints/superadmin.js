@@ -1,3 +1,4 @@
+import '../../assets/stylesheets/administrate/application.scss';
 import '../dashboard/assets/scss/super_admin/index.scss';
 
 const initializeAccountSuspensionForm = () => {
@@ -36,3 +37,51 @@ const initializeAccountSuspensionForm = () => {
 };
 
 document.addEventListener('DOMContentLoaded', initializeAccountSuspensionForm);
+
+const initializeSecretFields = () => {
+  document.querySelectorAll('.cell-data__secret-field').forEach(field => {
+    const text = field.querySelector('[data-secret-masked]');
+    if (text && text.dataset.secretMasked === 'true') {
+      const length = field.dataset.secretText?.length || 10;
+      text.textContent = '•'.repeat(length);
+    }
+  });
+
+  document.addEventListener('click', event => {
+    const toggle = event.target.closest('[data-secret-toggler]');
+    if (toggle) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      const field = toggle.closest('.cell-data__secret-field');
+      const text = field?.querySelector('[data-secret-masked]');
+      if (!field || !text) return;
+
+      const icon = toggle.querySelector('svg use');
+      if (text.dataset.secretMasked === 'false') {
+        text.textContent = '•'.repeat(field.dataset.secretText?.length || 10);
+        text.dataset.secretMasked = 'true';
+        icon?.setAttribute('href', '#eye-show');
+        icon?.setAttribute('xlink:href', '#eye-show');
+      } else {
+        text.textContent = field.dataset.secretText || '';
+        text.dataset.secretMasked = 'false';
+        icon?.setAttribute('href', '#eye-hide');
+        icon?.setAttribute('xlink:href', '#eye-hide');
+      }
+      return;
+    }
+
+    const copy = event.target.closest('[data-secret-copier]');
+    if (copy) {
+      event.preventDefault();
+      event.stopPropagation();
+      const field = copy.closest('.cell-data__secret-field');
+      if (field && navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(field.dataset.secretText || '');
+      }
+    }
+  });
+};
+
+document.addEventListener('DOMContentLoaded', initializeSecretFields);

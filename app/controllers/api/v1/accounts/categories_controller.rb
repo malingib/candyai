@@ -12,7 +12,7 @@ class Api::V1::Accounts::CategoriesController < Api::V1::Accounts::BaseControlle
   def show; end
 
   def create
-    @category = @portal.categories.create!(category_params)
+    @category = @portal.categories.create!(category_params.except(:related_category_ids))
     @category.related_categories << related_categories_records
     render json: { error: @category.errors.messages }, status: :unprocessable_entity and return unless @category.valid?
 
@@ -20,7 +20,7 @@ class Api::V1::Accounts::CategoriesController < Api::V1::Accounts::BaseControlle
   end
 
   def update
-    @category.update!(category_params)
+    @category.update!(category_params.except(:related_category_ids))
     @category.related_categories = related_categories_records if related_categories_records.any?
     render json: { error: @category.errors.messages }, status: :unprocessable_entity and return unless @category.valid?
 
@@ -48,12 +48,23 @@ class Api::V1::Accounts::CategoriesController < Api::V1::Accounts::BaseControlle
   end
 
   def related_categories_records
-    @portal.categories.where(id: params[:category][:related_category_ids])
+    @portal.categories.where(id: category_params[:related_category_ids] || [])
   end
 
   def category_params
-    params.require(:category).permit(
-      :name, :description, :position, :slug, :locale, :icon, :icon_color, :parent_category_id, :associated_category_id
+    params.expect(
+      category: [
+        :name,
+        :description,
+        :position,
+        :slug,
+        :locale,
+        :icon,
+        :icon_color,
+        :parent_category_id,
+        :associated_category_id,
+        { related_category_ids: [] }
+      ]
     )
   end
 

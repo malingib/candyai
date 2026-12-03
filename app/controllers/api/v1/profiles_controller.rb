@@ -29,7 +29,7 @@ class Api::V1::ProfilesController < Api::BaseController
   end
 
   def set_active_account
-    @user.account_users.find_by(account_id: profile_params[:account_id]).update(active_at: Time.now.utc)
+    @user.account_users.find_by!(account_id: active_account_params[:account_id]).update!(active_at: Time.current)
     head :ok
   end
 
@@ -49,35 +49,37 @@ class Api::V1::ProfilesController < Api::BaseController
     @user = current_user
   end
 
+  def active_account_params
+    params.expect(profile: [:account_id])
+  end
+
   def availability_params
-    params.require(:profile).permit(:account_id, :availability)
+    params.expect(profile: [:account_id, :availability])
   end
 
   def auto_offline_params
-    params.require(:profile).permit(:account_id, :auto_offline)
+    params.expect(profile: [:account_id, :auto_offline])
   end
 
   def profile_params
-    params.require(:profile).permit(
+    profile = params[:profile]
+    raise ActionController::ParameterMissing, :profile if profile.blank?
+
+    profile.permit(
       :email,
       :name,
       :display_name,
       :avatar,
       :message_signature,
-      :account_id,
       ui_settings: {}
     )
   end
 
   def custom_attributes_params
-    params.require(:profile).permit(:phone_number)
+    params[:profile]&.slice(:phone_number)&.permit(:phone_number) || {}
   end
 
   def password_params
-    params.require(:profile).permit(
-      :current_password,
-      :password,
-      :password_confirmation
-    )
+    params[:profile]&.slice(:current_password, :password, :password_confirmation)&.permit(:current_password, :password, :password_confirmation) || {}
   end
 end

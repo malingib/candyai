@@ -6,8 +6,17 @@ on:
     branches:
       - develop
       - master
+      - candyai/implementation-hardening
   pull_request:
+    paths-ignore:
+      - '.github/workflows/publish_foss_docker.yml'
+      - 'docs/**'
+      - '*.md'
   workflow_dispatch:
+
+concurrency:
+  group: ce-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   # Separate linting jobs for faster feedback
@@ -28,12 +37,18 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
-      - name: Run Brakeman
-        # Non-blocking for now: Brakeman surfaces 35 pre-existing findings
-        # (13 High confidence) that need security-team triage before this
-        # can be turned into a hard gate.
+      - name: Strip enterprise code
+        run: |
+          rm -rf enterprise
+          rm -rf spec/enterprise
+      - name: Run full Brakeman review against the Community Edition tree
+        # The remaining medium-confidence warnings are documented review items:
+        # open JSON metadata fields, Slack's dynamic event payload, and a
+        # generated widget script whose dynamic values are JSON-encoded.
         continue-on-error: true
         run: bundle exec brakeman -q --no-pager
+      - name: Block high-confidence Brakeman findings
+        run: bundle exec brakeman -q --no-pager --confidence-level 3
       - name: Run bundle-audit
         run: |
           bundle exec bundle-audit update
@@ -102,9 +117,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          ref: ${{ github.event.pull_request.head.ref }}
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
 
       - uses: ruby/setup-ruby@v1
         with:
@@ -125,9 +137,33 @@ jobs:
 
       - name: Create database
         run: bundle exec rake db:create
+        env:
+          RAILS_ENV: test
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: 5432
+          POSTGRES_USERNAME: postgres
+          POSTGRES_PASSWORD: ''
+          POSTGRES_DATABASE: chatwoot_test
 
-      - name: Seed database
+      - name: Load schema
         run: bundle exec rake db:schema:load
+        env:
+          RAILS_ENV: test
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: 5432
+          POSTGRES_USERNAME: postgres
+          POSTGRES_PASSWORD: ''
+          POSTGRES_DATABASE: chatwoot_test
+
+      - name: Run pending migrations
+        run: bundle exec rake db:migrate
+        env:
+          RAILS_ENV: test
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: 5432
+          POSTGRES_USERNAME: postgres
+          POSTGRES_PASSWORD: ''
+          POSTGRES_DATABASE: chatwoot_test
 
       - name: Run backend tests (parallelized)
         run: |
@@ -147,6 +183,12 @@ jobs:
             bundle exec rspec --profile=10 --format progress --format json --out tmp/rspec_results.json $TESTS
           fi
         env:
+          RAILS_ENV: test
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: 5432
+          POSTGRES_USERNAME: postgres
+          POSTGRES_PASSWORD: ''
+          POSTGRES_DATABASE: chatwoot_test
           NODE_OPTIONS: --openssl-legacy-provider
 
       - name: Upload test results

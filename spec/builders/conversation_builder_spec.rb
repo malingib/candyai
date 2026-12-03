@@ -29,6 +29,21 @@ describe ConversationBuilder do
       expect(conversation.contact_inbox_id).to eq(contact_api_inbox.id)
     end
 
+    it 'preserves explicitly supplied JSON metadata attributes' do
+      metadata_params = ActionController::Parameters.new(
+        additional_attributes: { browser: 'Firefox', source: 'api-client' },
+        custom_attributes: { plan: 'premium' }
+      )
+
+      conversation = described_class.new(
+        contact_inbox: contact_api_inbox,
+        params: metadata_params
+      ).perform
+
+      expect(conversation.additional_attributes).to include('browser' => 'Firefox', 'source' => 'api-client')
+      expect(conversation.custom_attributes).to include('plan' => 'premium')
+    end
+
     context 'when lock_to_single_conversation is true for sms inbox' do
       before do
         sms_inbox.update!(lock_to_single_conversation: true)
