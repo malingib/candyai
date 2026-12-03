@@ -6,6 +6,7 @@ class CandyAI::InvoiceItem < ApplicationRecord
   belongs_to :invoice, class_name: 'CandyAI::Invoice'
 
   validates :description, presence: true, length: { maximum: 240 }
+  validates :item_type, inclusion: { in: %w[subscription setup_fee other] }
   validates :quantity, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 10_000 }
   validates :unit_amount_minor, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
 
