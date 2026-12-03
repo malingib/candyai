@@ -50,7 +50,7 @@ RSpec.describe CandyAI::InvoiceIssuer do
     result = described_class.call(account: account, plan: free_plan, billing_email: 'owner@example.com')
 
     expect(result[:invoice]).to be_nil
-    expect(result[:subscription]).to be_active
+    expect(result[:subscription].status).to eq('active')
     expect(result[:subscription].billing_plan).to eq(free_plan)
   end
 
