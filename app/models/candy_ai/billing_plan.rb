@@ -11,7 +11,13 @@ class CandyAI::BillingPlan < ApplicationRecord
   validates :currency, inclusion: { in: %w[KES USD] }
   validates :monthly_price_minor, :setup_fee_minor, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :billing_interval_count, numericality: { only_integer: true, greater_than: 0 }
-  validates :entitlements, inclusion: { in: ->(value) { value.is_a?(Hash) } }
+  validate :entitlements_must_be_object
+
+  private
+
+  def entitlements_must_be_object
+    errors.add(:entitlements, 'must be an object') unless entitlements.is_a?(Hash)
+  end
 
   scope :active, -> { where(active: true) }
   scope :ordered, -> { order(:position, :name) }
