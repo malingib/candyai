@@ -14,7 +14,7 @@ class CandyAI::DunningService
 
       subscription = CandyAI::AccountSubscription.find_by(account_id: invoice.account_id)
       if subscription
-        mark_past_due(subscription, now)
+        mark_past_due(subscription, invoice, now)
         suspend_if_grace_expired(subscription, now)
       end
       notify_if_due(invoice, subscription, now)
@@ -22,12 +22,12 @@ class CandyAI::DunningService
   end
   private_class_method :process_invoice
 
-  def self.mark_past_due(subscription, now)
+  def self.mark_past_due(subscription, invoice, now)
     return if subscription.status.in?(%w[suspended canceled])
 
     attributes = { status: 'past_due' }
     grace_days = configured_grace_days
-    attributes[:grace_ends_at] = now + grace_days.days if grace_days && subscription.grace_ends_at.nil?
+    attributes[:grace_ends_at] = invoice.due_on.in_time_zone.end_of_day + grace_days.days if grace_days && subscription.grace_ends_at.nil?
     subscription.update!(attributes) if subscription.status == 'active' || attributes[:grace_ends_at]
   end
   private_class_method :mark_past_due
