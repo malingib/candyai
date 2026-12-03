@@ -81,15 +81,22 @@ class CandyAI::KnowledgeRetrieval
     terms = search_terms
     return [] if terms.empty?
 
-    ranked = searchable_documents.filter_map do |document|
-      score = lexical_score(document, terms)
-      Result.new(document, score, chunk.content) if score.positive?
+    ranked = searchable_documents.includes(:knowledge_chunks).flat_map do |document|
+      excerpts = document.knowledge_chunks.sort_by(&:position).map(&:content)
+      excerpts = [document.content] if excerpts.empty?
+
+      excerpts.filter_map do |excerpt|
+        score = lexical_score(document.title, excerpt, terms)
+        Result.new(document, score, excerpt) if score.positive?
+      end
     end
     ranked = ranked.sort_by { |result| -result.score }
                    .uniq { |result| result.document.id }
                    .first(@limit)
 
-    reciprocal_rank(ranked.map(&:document))
+    ranked.each_with_index.map do |result, index|
+      Result.new(result.document, 1.0 / (RECIPROCAL_RANK_CONSTANT + index + 1), result.content)
+    end
   end
 
   def reciprocal_rank(documents)
