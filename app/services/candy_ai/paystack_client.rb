@@ -15,7 +15,7 @@ class CandyAI::PaystackClient
 
   def initialize(secret_key: ENV['PAYSTACK_SECRET_KEY'])
     @secret_key = secret_key.to_s
-    raise Error, 'Paystack is not configured' unless @secret_key.match?(/\Ask_(test|live)_[A-Za-z0-9]+\z/)
+    raise Error, 'Paystack is not configured' unless @secret_key.match?(/\Ask_(test|live)_[A-Za-z0-9_-]+\z/)
   end
 
   def initialize_transaction(email:, amount_minor:, currency:, reference:, callback_url: nil, metadata: {})
@@ -30,7 +30,8 @@ class CandyAI::PaystackClient
     }
     if callback_url.present?
       callback_uri = URI.parse(callback_url)
-      raise Error, 'Paystack callback URL must use HTTPS' unless callback_uri.is_a?(URI::HTTPS)
+      valid_callback = callback_uri.is_a?(URI::HTTPS) && callback_uri.host.present? && callback_uri.userinfo.nil?
+      raise Error, 'Paystack callback URL must be a valid HTTPS URL' unless valid_callback
 
       payload[:callback_url] = callback_uri.to_s
     end
