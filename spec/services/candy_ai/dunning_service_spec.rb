@@ -70,20 +70,32 @@ RSpec.describe CandyAI::DunningService do
     expect(subscription.reload.status).to eq('suspended')
   end
 
-  it 'does not change a paid invoice or a canceled subscription' do
-    invoice.update!(status: 'paid')
+  it 'does not change a canceled subscription' do
     subscription.update!(status: 'canceled')
+    allow(described_class).to receive(:configured_grace_days).and_return(5)
 
     described_class.call(now: Time.current)
 
     expect(subscription.reload.status).to eq('canceled')
+    expect(subscription.grace_ends_at).to be_nil
+  end
+
+  it 'sends reminders for overdue invoices even before a subscription exists' do
+    subscription.destroy!
+    allow(described_class).to receive(:smtp_configured?).and_return(true)
+    delivery = double(payment_overdue: double(deliver_later: true))
+    expect(CandyAI::BillingMailer).to receive(:with).with(invoice: invoice).and_return(delivery)
+
+    described_class.call(now: Time.current)
+
+    expect(invoice.reload.dunning_notice_count).to eq(1)
   end
 
   it 'sends an overdue notice and records the successful delivery time' do
     allow(described_class).to receive(:smtp_configured?).and_return(true)
     mail = instance_double(ActionMailer::MessageDelivery)
     allow(CandyAI::BillingMailer).to receive(:with).and_return(double(payment_overdue: mail))
-    expect(mail).to receive(:deliver_now)
+    expect(mail).to receive(:deliver_later)
 
     described_class.call(now: Time.current)
 
