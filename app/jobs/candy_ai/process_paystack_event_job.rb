@@ -7,6 +7,7 @@ class CandyAI::ProcessPaystackEventJob < ApplicationJob
     event = CandyAI::PaystackEvent.find(event_id)
     should_process = event.with_lock do
       next false if event.status == 'processed'
+      next false if event.status == 'processing' && event.updated_at > 5.minutes.ago
 
       event.update!(status: 'processing', attempts: event.attempts + 1)
       true
