@@ -60,7 +60,7 @@ class CandyAI::PreparePaystackCheckout
   private_class_method :reuse_or_reject
 
   def self.initialize_checkout(transaction, invoice)
-    response = CandyAI::PaystackClient.new.initialize_transaction(
+    response = CandyAI::PaystackClient.new.initialize_transaction({
       email: transaction.customer_email,
       amount_minor: transaction.amount_minor,
       currency: transaction.currency,
@@ -72,7 +72,7 @@ class CandyAI::PreparePaystackCheckout
         invoice_id: invoice.id,
         invoice_number: invoice.invoice_number
       }
-    )
+    })
     transaction.update!(
       status: 'pending',
       authorization_url: response.fetch('authorization_url'),
