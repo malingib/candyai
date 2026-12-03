@@ -39,7 +39,7 @@ RSpec.describe CandyAI::KnowledgeChunking do
       described_class.refresh!(document)
       expect(document.knowledge_chunks.order(:position).pluck(:content)).to eq([document.content])
 
-      document.update_column(:content, 'Updated delivery terms.')
+      document.update!(content: 'Updated delivery terms.')
       described_class.refresh!(document)
 
       expect(document.knowledge_chunks.order(:position).pluck(:content)).to eq(['Updated delivery terms.'])
