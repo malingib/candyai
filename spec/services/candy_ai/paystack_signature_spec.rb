@@ -23,7 +23,7 @@ RSpec.describe CandyAI::PaystackSignature do
 
     it 'accepts any valid v1 signature during signing-secret rotation' do
       digest = signature(webhook_secret, "#{timestamp}.#{body}")
-      headers = { 'Paystack-Signature' => "t=#{timestamp},v1=whk_old:#{"0" * 128},v1=whk_new:#{digest}" }
+      headers = { 'Paystack-Signature' => "t=#{timestamp},v1=whk_old:#{'0' * 128},v1=whk_new:#{digest}" }
 
       valid = described_class.valid?(raw_body: body, headers: headers, webhook_secret: webhook_secret, now: now)
       expect(valid).to be(true)
@@ -34,7 +34,7 @@ RSpec.describe CandyAI::PaystackSignature do
       headers = { 'Paystack-Signature' => "t=#{timestamp},v1=whk_test:#{digest}" }
 
       expect(described_class.valid?(
-        raw_body: body, headers: headers, webhook_secret: webhook_secret, now: now + 301.seconds
+          raw_body: body, headers: headers, webhook_secret: webhook_secret, now: now + 301.seconds
       )).to be(false)
     end
 
@@ -43,13 +43,13 @@ RSpec.describe CandyAI::PaystackSignature do
       headers = { 'Paystack-Signature' => "t=#{timestamp},v1=whk_test:#{digest}" }
 
       expect(described_class.valid?(
-        raw_body: body.sub('success', 'failed'), headers: headers, webhook_secret: webhook_secret, now: now
+          raw_body: body.sub('success', 'failed'), headers: headers, webhook_secret: webhook_secret, now: now
       )).to be(false)
     end
 
     it 'rejects malformed and missing signatures' do
       expect(described_class.valid?(
-        raw_body: body, headers: { 'Paystack-Signature' => 't=invalid,v1=broken' },
+          raw_body: body, headers: { 'Paystack-Signature' => 't=invalid,v1=broken' },
         webhook_secret: webhook_secret, now: now
       )).to be(false)
       expect(described_class.valid?(raw_body: body, headers: {}, webhook_secret: webhook_secret, now: now)).to be(false)
@@ -62,7 +62,6 @@ RSpec.describe CandyAI::PaystackSignature do
 
       expect(described_class.valid?(raw_body: body, headers: headers, secret_key: secret_key, now: now)).to be(true)
     end
-
 
     it 'does not use the legacy signature when a modern header is present without its signing secret' do
       secret_key = 'sk_test_legacy_secret'
