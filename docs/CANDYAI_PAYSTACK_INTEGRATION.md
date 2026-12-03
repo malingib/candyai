@@ -26,7 +26,7 @@ CandyAI is Rails/PostgreSQL, so the payment flow is ported to Rails services, Ac
 - Unique database indexes protect provider references, gateway transaction IDs, payment references, one open invoice per account, and one open checkout per invoice.
 - Paystack secret parameter names are filtered from Rails request logs.
 
-The migration and new regression specs are committed on `candyai/implementation-hardening`. Fresh CI verification is still required; do not treat the new code as production-verified until the relevant test, lint, and security jobs pass.
+The migration and regression specs are committed on `candyai/implementation-hardening`. The current PR head `f49e357902d3691455f0b2134055a46ab409e847` passed all 16 backend test shards, frontend tests, backend/frontend lint, and security scan in the pull-request workflow; Deploy Check also passed. This confirms automated regression coverage, not a live Paystack transaction or production runtime acceptance.
 
 ## Server configuration
 
