@@ -29,6 +29,7 @@ class CreateCandyAIBilling < ActiveRecord::Migration[7.0]
       t.string :currency, null: false
       t.bigint :price_minor, null: false
       t.string :billing_interval, null: false, default: 'month'
+      t.integer :billing_interval_count, null: false, default: 1
       t.string :billing_email, null: false
       t.string :paystack_customer_code
       t.string :paystack_subscription_code
@@ -47,6 +48,7 @@ class CreateCandyAIBilling < ActiveRecord::Migration[7.0]
                          "currency IN ('KES', 'USD') AND price_minor >= 0",
                          name: 'candy_ai_account_subscriptions_price'
     add_check_constraint :candy_ai_account_subscriptions, "billing_interval IN ('month', 'year')", name: 'candy_ai_account_subscriptions_interval'
+    add_check_constraint :candy_ai_account_subscriptions, 'billing_interval_count > 0', name: 'candy_ai_account_subscriptions_interval_count'
 
     create_table :candy_ai_invoices do |t|
       t.string :invoice_number, null: false
