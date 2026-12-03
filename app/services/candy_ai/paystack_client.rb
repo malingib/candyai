@@ -15,7 +15,9 @@ class CandyAI::PaystackClient
 
   def initialize(secret_key: ENV.fetch('PAYSTACK_SECRET_KEY', nil))
     @secret_key = secret_key.to_s
-    raise Error, 'Paystack is not configured' unless @secret_key.match?(/\Ask_(test|live)_[A-Za-z0-9_-]+\z/)
+    valid_key = @secret_key.match?(/\Ask_(test|live)_[A-Za-z0-9_-]+\z/)
+    raise Error, 'Paystack is not configured' unless valid_key
+    raise Error, 'Paystack live mode is disabled' if live_key? && ENV['PAYSTACK_LIVE_MODE_ENABLED'] != 'true'
   end
 
   def initialize_transaction(details)
@@ -30,6 +32,10 @@ class CandyAI::PaystackClient
 
   def test_mode?
     @secret_key.start_with?('sk_test_')
+  end
+
+  def live_key?
+    @secret_key.start_with?('sk_live_')
   end
 
   def verify_transaction(reference)
