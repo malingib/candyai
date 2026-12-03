@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 class CandyAI::DunningService
-  DEFAULT_REMINDER_INTERVAL = 24.hours
-
   def self.call(now: Time.current)
     CandyAI::Invoice.where(status: 'issued').where('due_on < ?', now.to_date).find_each do |invoice|
       process_invoice(invoice, now)
@@ -47,7 +45,7 @@ class CandyAI::DunningService
     return if invoice.last_dunning_notice_at && invoice.last_dunning_notice_at > now - interval
     return unless smtp_configured?
 
-    CandyAI::BillingMailer.with(invoice: invoice).payment_overdue.deliver_now
+    CandyAI::BillingMailer.with(invoice: invoice).payment_overdue.deliver_later
     invoice.update!(
       last_dunning_notice_at: now,
       dunning_notice_count: invoice.dunning_notice_count + 1
