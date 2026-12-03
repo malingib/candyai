@@ -49,6 +49,13 @@ class CandyAI::SettlePaystackInvoice
     end
   end
 
+  def self.parse_minor_amount(value)
+    Integer(value.to_s, 10)
+  rescue ArgumentError, TypeError
+    nil
+  end
+  private_class_method :parse_minor_amount
+
   def self.mark_for_review(transaction, reason)
     transaction.update!(status: 'review', failure_reason: reason)
     { settled: false, requires_review: true, reason: reason }
