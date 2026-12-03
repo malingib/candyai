@@ -68,6 +68,22 @@ RSpec.describe CandyAI::KnowledgeRetrieval do
     expect(context.length).to be <= described_class::MAX_CONTEXT_CHARS
   end
 
+  it 'returns the matching chunk rather than the full large source' do
+    prefix = 'General company information. ' * 100
+    matching_text = 'Special warranty claims are reviewed within five business days.'
+    document = CandyAI::KnowledgeDocument.create!(
+      account: account,
+      title: 'Customer handbook',
+      content: "#{prefix}#{matching_text}"
+    )
+
+    results = described_class.search(account: account, query: 'warranty claims')
+
+    expect(results.first.document).to eq(document)
+    expect(results.first.content).to include(matching_text)
+    expect(results.first.content.length).to be <= CandyAI::KnowledgeChunking::CHUNK_CHARS
+  end
+
   it 'uses semantic similarity when lexical terms do not overlap' do
     semantic_match = CandyAI::KnowledgeDocument.create!(
       account: account,
