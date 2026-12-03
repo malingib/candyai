@@ -37,6 +37,10 @@ class CandyAI::PaystackClient
     data
   end
 
+  def test_mode?
+    @secret_key.start_with?('sk_test_')
+  end
+
   def verify_transaction(reference)
     raise Error, 'Invalid Paystack reference' unless reference.to_s.match?(/\A[A-Za-z0-9.=-]{1,100}\z/)
 
