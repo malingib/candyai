@@ -18,7 +18,7 @@ Last updated: 2026-12-03
 - [x] Prompt/provider response redaction in orchestration error paths.
 - [x] Account-scoped and inbox-scoped knowledge documents.
 - [x] Knowledge source create, list, show, update, archive, refresh, and delete endpoints.
-- [x] Persistent overlapping knowledge chunks, bounded chunk-level lexical retrieval, and archive/content-refresh lifecycle are implemented on the hardening branch; regression specs are in the current CI run.
+- [x] Persistent overlapping knowledge chunks, bounded chunk-level lexical retrieval, and archive/content-refresh lifecycle are implemented on the hardening branch. Chunk refresh now runs atomically during document saves; archive removes chunks and document deletion cascades cleanup. Full regression verification is pending.
 - [x] Lexical retrieval with bounded, source-labelled context.
 - [x] Optional 1536-dimensional pgvector embeddings and reciprocal-rank fusion; lexical retrieval remains the fallback.
 - [x] Source-label citation validation.
@@ -32,7 +32,7 @@ Last updated: 2026-12-03
 
 - The hardening branch fixes stale-message ordering, response idempotency, and preservation of `waiting_since` during bot handoff.
 - The web-widget inbox API regression is fixed in the API view; dynamic values are JSON-escaped and the GET inbox endpoint has a regression spec.
-- Full CI #357 and MFA #356 passed after the latest regression-test correction.
+- Full CI #357 and MFA #356 passed on the earlier web-widget-only commit `5cfcf7f44d179e30f91fc57eafa46fcb0da39dd8`; these results do not cover later knowledge chunking changes. The latest chunking run exposed splitter and lifecycle failures, which have since been corrected in commits `c3076c272f2b4c223a2c686090b29e0f16a4f54d` and `0c01c00d8e9cb9019e3a5c62fac353635b8cd3b6`. Fresh CE/MFA verification is pending.
 - Brakeman scans the Community Edition tree only, with a separate gate for High-confidence findings. Confirm the current scan's detailed findings before release; do not infer that a clean security gate constitutes legal or operational approval.
 
 ## Remaining release gates
@@ -55,7 +55,7 @@ Last updated: 2026-12-03
 
 ### Runtime and operational gates
 
-- [x] Run the complete CI suite green, including all 16 backend shards, frontend tests, lint, dependency audit, and security checks. Latest verified runs: Full CI #357 (`47052943590`) and MFA #356 (`47052943510`), both successful on commit `5cfcf7f44d179e30f91fc57eafa46fcb0da39dd8`.
+- [ ] Run the complete CI suite green, including all 16 backend shards, frontend tests, lint, dependency audit, and security checks on the current hardening head. Earlier green runs #357 (`47052943590`) and #356 (`47052943510`) predate the knowledge-chunking implementation and are not release verification.
 - [ ] Run a real Rails + PostgreSQL/pgvector + Redis + Sidekiq boot and smoke test against the release candidate.
 - [ ] Verify embedding generation and semantic retrieval against a configured embeddings-capable provider; verify lexical fallback when embeddings are unavailable.
 - [ ] Test tenant/inbox isolation, permissions, abuse controls, retries, handoff, payment webhook replay, and secret redaction end to end.
