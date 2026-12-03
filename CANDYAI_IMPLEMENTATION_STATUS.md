@@ -47,7 +47,8 @@ Last updated: 2026-12-03
 
 ### Product and commercial gates
 
-- [ ] Implement Paystack subscription checkout, signed webhook verification, idempotent payment processing, subscription lifecycle, plan entitlements, grace periods, cancellation, and reconciliation.
+- [x] Port the MobiWave WA Paystack security primitives into Rails: timestamped raw-body HMAC-SHA512 webhook verification (with legacy transition support), server-side transaction initialize/verify client, request validation/timeouts, and secret log filtering. Regression specs were added; fresh CI verification is pending.
+- [ ] Complete account-scoped billing persistence, authenticated checkout/public webhook endpoints, durable idempotent event processing, atomic invoice settlement, subscription lifecycle, plan entitlements, grace periods, cancellation, and reconciliation. See `docs/CANDYAI_PAYSTACK_INTEGRATION.md`.
 - [ ] Define the actual CandyAI plans, prices, billing interval, included usage, overage rules, and suspension policy before enforcing quotas. Do not invent production prices or limits.
 - [ ] Add usage aggregation, quota enforcement, and customer-facing usage/billing views on top of the existing usage-event ledger.
 - [ ] Complete chunking verification in CI and end-to-end runtime tests; verify document deletion removes chunks/embeddings and prevents future retrieval, and confirm semantic retrieval remains correctly grounded.
@@ -58,7 +59,7 @@ Last updated: 2026-12-03
 - [ ] Run the complete CI suite green, including all 16 backend shards, frontend tests, lint, dependency audit, and security checks on the current hardening head. Earlier green runs #357 (`47052943590`) and #356 (`47052943510`) predate the knowledge-chunking implementation and are not release verification.
 - [ ] Run a real Rails + PostgreSQL/pgvector + Redis + Sidekiq boot and smoke test against the release candidate.
 - [ ] Verify embedding generation and semantic retrieval against a configured embeddings-capable provider; verify lexical fallback when embeddings are unavailable.
-- [ ] Test tenant/inbox isolation, permissions, abuse controls, retries, handoff, payment webhook replay, and secret redaction end to end.
+- [ ] Test tenant/inbox isolation, permissions, abuse controls, retries, handoff, payment webhook replay, and secret redaction end to end. Paystack webhook replay and settlement tests remain pending until the account-scoped billing ledger and webhook processor are implemented.
 - [ ] Select and validate production hosting for the Rails/Sidekiq/PostgreSQL/Redis stack. Vercel alone is not the runtime for this application.
 - [ ] Publish a container only after licensing approval and explicit repository-variable release approval; use the CandyAI-owned GHCR package.
 
