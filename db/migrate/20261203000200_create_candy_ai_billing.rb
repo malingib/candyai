@@ -110,9 +110,9 @@ class CreateCandyAIBilling < ActiveRecord::Migration[7.0]
     end
     add_index :candy_ai_paystack_transactions, :reference, unique: true
     add_index :candy_ai_paystack_transactions, :gateway_transaction_id, unique: true,
-              where: 'gateway_transaction_id IS NOT NULL', name: 'idx_candy_ai_paystack_gateway_transaction'
+                                                                        where: 'gateway_transaction_id IS NOT NULL', name: 'idx_candy_ai_paystack_gateway_transaction'
     add_index :candy_ai_paystack_transactions, :invoice_id, unique: true,
-              where: "status IN ('initializing', 'pending')", name: 'idx_candy_ai_paystack_open_invoice'
+                                                            where: "status IN ('initializing', 'pending')", name: 'idx_candy_ai_paystack_open_invoice'
     add_check_constraint :candy_ai_paystack_transactions, 'amount_minor > 0', name: 'candy_ai_paystack_amount_positive'
     add_check_constraint :candy_ai_paystack_transactions, "currency IN ('KES', 'USD')",
                          name: 'candy_ai_paystack_currency'
@@ -131,7 +131,7 @@ class CreateCandyAIBilling < ActiveRecord::Migration[7.0]
       t.timestamps
     end
     add_index :candy_ai_invoice_payments, :reference, unique: true,
-              where: "method = 'paystack' AND reference <> ''", name: 'idx_candy_ai_invoice_payments_paystack_ref'
+                                                      where: "method = 'paystack' AND reference <> ''", name: 'idx_candy_ai_invoice_payments_paystack_ref'
     add_check_constraint :candy_ai_invoice_payments, 'amount_minor > 0',
                          name: 'candy_ai_invoice_payments_amount_positive'
     add_check_constraint :candy_ai_invoice_payments,

@@ -9,13 +9,13 @@ class CandyAI::InvoiceIssuer
 
     account.with_lock do
       setup_fee_paid = CandyAI::Invoice.joins(:items, :payments)
-                                      .where(
+                                       .where(
                                         account: account,
                                         status: 'paid',
                                         candy_ai_invoice_payments: { reversed_at: nil }
                                       )
-                                      .where(candy_ai_invoice_items: { item_type: 'setup_fee' })
-                                      .exists?
+                                       .where(candy_ai_invoice_items: { item_type: 'setup_fee' })
+                                       .exists?
       line_items = []
       if plan.setup_fee_minor.positive? && !setup_fee_paid
         line_items << {
