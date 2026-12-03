@@ -91,8 +91,9 @@ RSpec.describe CandyAI::DunningService do
   it 'sends reminders for overdue invoices even before a subscription exists' do
     subscription.destroy!
     allow(described_class).to receive(:smtp_configured?).and_return(true)
-    delivery = double(payment_overdue: double(deliver_later: true))
-    expect(CandyAI::BillingMailer).to receive(:with).with(invoice: invoice).and_return(delivery)
+    delivery = instance_double(ActionMailer::MessageDelivery, deliver_later: true)
+    mailer = instance_double(CandyAI::BillingMailer, payment_overdue: delivery)
+    expect(CandyAI::BillingMailer).to receive(:with).with(invoice: invoice).and_return(mailer)
 
     described_class.call(now: Time.current)
 
@@ -102,7 +103,8 @@ RSpec.describe CandyAI::DunningService do
   it 'sends an overdue notice and records the successful delivery time' do
     allow(described_class).to receive(:smtp_configured?).and_return(true)
     mail = instance_double(ActionMailer::MessageDelivery)
-    allow(CandyAI::BillingMailer).to receive(:with).and_return(double(payment_overdue: mail))
+    mailer = instance_double(CandyAI::BillingMailer, payment_overdue: mail)
+    allow(CandyAI::BillingMailer).to receive(:with).and_return(mailer)
     expect(mail).to receive(:deliver_later)
 
     described_class.call(now: Time.current)
