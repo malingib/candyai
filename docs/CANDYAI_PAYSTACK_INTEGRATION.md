@@ -74,3 +74,16 @@ The customer return/callback URL is not proof of payment. Fulfilment depends on 
 - End-to-end test-mode acceptance against Paystack covering success, failure, abandoned checkout, duplicate/concurrent/replayed events, invalid/stale signatures, amount/currency/email mismatches, and settlement reconciliation. A real billable CandyAI test checkout has not yet been completed.
 
 Do not enable live payments or claim subscription billing is operational until these gates and fresh CI/runtime verification are complete.
+
+
+## Failed-payment follow-up and overdue invoices
+
+CandyAI runs `CandyAI::ProcessBillingDunningJob` hourly from `config/schedule.yml`. It checks issued invoices after their due date, marks an associated active subscription as `past_due`, and queues a reminder to the invoice's billing email when SMTP is configured. Reminder delivery is rate-limited per invoice.
+
+Configuration:
+
+- `CANDYAI_DUNNING_REMINDER_INTERVAL_HOURS`: reminder interval, integer from 1 to 720; defaults to 24 hours.
+- `CANDYAI_BILLING_GRACE_PERIOD_DAYS`: optional grace period, integer from 1 to 90. When omitted, CandyAI does not automatically suspend a subscription for non-payment. When set, the grace deadline is anchored to the invoice due date; a subscription is suspended only after that deadline.
+- SMTP must be configured for reminder delivery. Failed SMTP delivery is logged and does not mark a notice as sent.
+
+This release does not automatically debit a saved Paystack authorization or retry a failed charge: the current checkout flow does not persist a reusable authorization mandate. The reminder directs the customer to billing settings to resume hosted checkout. A verified successful payment reactivates the subscription and clears its grace deadline. No plan prices, usage entitlements, or default suspension terms are set by this dunning worker.
