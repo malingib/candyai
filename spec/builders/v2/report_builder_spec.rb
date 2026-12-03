@@ -8,7 +8,7 @@ describe V2::ReportBuilder do
 
   describe '#timeseries' do
     it 'does not dispatch arbitrary metric methods' do
-      builder = described_class.new(account, metric: 'destroy_all')
+      builder = described_class.new(account, { metric: 'destroy_all' })
       expect(builder.timeseries).to eq({})
     end
 
