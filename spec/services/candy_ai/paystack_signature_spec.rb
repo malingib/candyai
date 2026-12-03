@@ -17,14 +17,16 @@ RSpec.describe CandyAI::PaystackSignature do
       digest = signature(webhook_secret, "#{timestamp}.#{body}")
       headers = { 'Paystack-Signature' => "t=#{timestamp},v1=whk_test:#{digest}" }
 
-      expect(described_class.valid?(raw_body: body, headers: headers, webhook_secret: webhook_secret, now: now)).to be(true)
+      valid = described_class.valid?(raw_body: body, headers: headers, webhook_secret: webhook_secret, now: now)
+      expect(valid).to be(true)
     end
 
     it 'accepts any valid v1 signature during signing-secret rotation' do
       digest = signature(webhook_secret, "#{timestamp}.#{body}")
       headers = { 'Paystack-Signature' => "t=#{timestamp},v1=whk_old:#{"0" * 128},v1=whk_new:#{digest}" }
 
-      expect(described_class.valid?(raw_body: body, headers: headers, webhook_secret: webhook_secret, now: now)).to be(true)
+      valid = described_class.valid?(raw_body: body, headers: headers, webhook_secret: webhook_secret, now: now)
+      expect(valid).to be(true)
     end
 
     it 'rejects timestamps outside the five-minute window' do
