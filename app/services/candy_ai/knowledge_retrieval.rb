@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class CandyAI::KnowledgeRetrieval
-  Result = Data.define(:document, :score)
+  Result = Data.define(:document, :score, :content)
 
   STOP_WORDS = %w[a an and are as at be by for from in is it of on or that the this to with].freeze
   MAX_CONTEXT_CHARS = 12_000
@@ -38,7 +38,7 @@ class CandyAI::KnowledgeRetrieval
       document = result.document
       source_number = index + 1
       source_url = document.source_url.to_s.presence
-      excerpt = document.content.to_s.truncate(MAX_DOCUMENT_CHARS)
+      excerpt = result.content.to_s.truncate(MAX_DOCUMENT_CHARS)
       entry = "[Source #{source_number}: #{document.title}]"
       entry += "\nURL: #{source_url}" if source_url
       entry += "\n#{excerpt}"
@@ -83,7 +83,7 @@ class CandyAI::KnowledgeRetrieval
 
     ranked = searchable_documents.filter_map do |document|
       score = lexical_score(document, terms)
-      Result.new(document, score) if score.positive?
+      Result.new(document, score, chunk.content) if score.positive?
     end
     ranked = ranked.sort_by { |result| -result.score }.first(@limit)
 
@@ -92,7 +92,7 @@ class CandyAI::KnowledgeRetrieval
 
   def reciprocal_rank(documents)
     documents.each_with_index.map do |document, index|
-      Result.new(document, 1.0 / (RECIPROCAL_RANK_CONSTANT + index + 1))
+      Result.new(document, 1.0 / (RECIPROCAL_RANK_CONSTANT + index + 1), document.content)
     end
   end
 
@@ -103,13 +103,13 @@ class CandyAI::KnowledgeRetrieval
     ranked_lists.each do |results|
       results.each do |result|
         key = result.document.id
-        documents[key] = result.document
+        documents[key] ||= result
         scores[key] += result.score
       end
     end
 
     scores.sort_by { |_id, score| -score }.first(@limit).map do |id, score|
-      Result.new(documents.fetch(id), score)
+      Result.new(documents.fetch(id).document, score, documents.fetch(id).content)
     end
   end
 
@@ -122,9 +122,9 @@ class CandyAI::KnowledgeRetrieval
     @inbox ? relation.for_inbox(@inbox) : relation
   end
 
-  def lexical_score(document, terms)
-    haystack = "#{document.title} #{document.content}".downcase
-    title = document.title.to_s.downcase
+  def lexical_score(document_title, excerpt, terms)
+    haystack = "#{document_title} #{excerpt}".downcase
+    title = document_title.to_s.downcase
     terms.sum { |term| (title.scan(term).size * 3) + haystack.scan(term).size }
   end
 end
