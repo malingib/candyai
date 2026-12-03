@@ -156,9 +156,7 @@ class Messages::MessageBuilder
     }.merge(external_created_at).merge(automation_rule_id).merge(campaign_id).merge(template_params)
   end
 
-  def email_inbox?
-    @conversation.inbox&.inbox_type == 'Email'
-  end
+  def email_inbox? = @conversation.inbox&.inbox_type == 'Email'
 
   def should_process_email_content?
     email_inbox? && !@private && @message.content.present?
