@@ -3,51 +3,48 @@
 class CandyAI::SettlePaystackInvoice
   def self.call(transaction:, verified:)
     invoice = transaction.invoice
-
     invoice.with_lock do
       transaction.lock!
       transaction.reload
       next({ duplicate: true, settled: true }) if transaction.status == 'success'
+      next mark_for_review(transaction, 'Checkout is not in a settleable state') unless transaction.status.in?(%w[initializing pending])
+      next mark_for_review(transaction, 'Verified Paystack transaction did not match the invoice') unless payment_matches?(transaction, invoice, verified)
 
-      unless transaction.status.in?(%w[initializing pending])
-        next mark_for_review(transaction, 'Checkout is not in a settleable state')
-      end
-
-      amount = parse_minor_amount(verified['amount'])
-      email = verified.dig('customer', 'email').to_s.strip.downcase
-      gateway_id = verified['id'].to_s
-      matches = verified['status'] == 'success' &&
-                verified['reference'] == transaction.reference &&
-                amount == transaction.amount_minor &&
-                verified['currency'].to_s.upcase == transaction.currency &&
-                email == transaction.customer_email &&
-                gateway_id.present? &&
-                transaction.account_id == invoice.account_id &&
-                invoice.status == 'issued' &&
-                invoice.balance_minor == transaction.amount_minor
-
-      next mark_for_review(transaction, 'Verified Paystack transaction did not match the invoice') unless matches
-
-      CandyAI::InvoicePayment.create!(
-        invoice: invoice,
-        amount_minor: transaction.amount_minor,
-        method: 'paystack',
-        reference: transaction.reference,
-        paid_at: Time.current
-      )
-      invoice.update!(status: 'paid', paid_at: Time.current)
-      transaction.update!(
-        status: 'success',
-        gateway_transaction_id: gateway_id,
-        gateway_response: safe_gateway_response(verified),
-        paid_at: Time.current,
-        failure_reason: nil
-      )
-
-      activate_subscription!(invoice) if invoice.items.where(item_type: 'subscription').exists?
+      record_payment!(transaction, invoice, verified)
       { duplicate: false, settled: true, invoice_id: invoice.id }
     end
   end
+
+  def self.payment_matches?(transaction, invoice, verified)
+    verified['status'] == 'success' &&
+      verified['reference'] == transaction.reference &&
+      parse_minor_amount(verified['amount']) == transaction.amount_minor &&
+      verified['currency'].to_s.upcase == transaction.currency &&
+      verified.dig('customer', 'email').to_s.strip.downcase == transaction.customer_email &&
+      verified['id'].present? && transaction.account_id == invoice.account_id &&
+      invoice.status == 'issued' && invoice.balance_minor == transaction.amount_minor
+  end
+  private_class_method :payment_matches?
+
+  def self.record_payment!(transaction, invoice, verified)
+    CandyAI::InvoicePayment.create!(
+      invoice: invoice,
+      amount_minor: transaction.amount_minor,
+      method: 'paystack',
+      reference: transaction.reference,
+      paid_at: Time.current
+    )
+    invoice.update!(status: 'paid', paid_at: Time.current)
+    transaction.update!(
+      status: 'success',
+      gateway_transaction_id: verified['id'].to_s,
+      gateway_response: safe_gateway_response(verified),
+      paid_at: Time.current,
+      failure_reason: nil
+    )
+    activate_subscription!(invoice) if invoice.items.exists?(item_type: 'subscription')
+  end
+  private_class_method :record_payment!
 
   def self.parse_minor_amount(value)
     Integer(value.to_s, 10)
@@ -68,9 +65,7 @@ class CandyAI::SettlePaystackInvoice
 
     subscription = CandyAI::AccountSubscription.find_or_initialize_by(account: invoice.account)
     starts_at = [subscription.current_period_ends_at, Time.current].compact.max
-    ends_at = plan.billing_interval == 'year' ? starts_at.advance(years: plan.billing_interval_count) :
-      starts_at.advance(months: plan.billing_interval_count)
-
+    ends_at = period_end(plan, starts_at)
     subscription.update!(
       billing_plan: plan,
       status: 'active',
@@ -88,13 +83,15 @@ class CandyAI::SettlePaystackInvoice
   end
   private_class_method :activate_subscription!
 
+  def self.period_end(plan, starts_at)
+    return starts_at.advance(years: plan.billing_interval_count) if plan.billing_interval == 'year'
+
+    starts_at.advance(months: plan.billing_interval_count)
+  end
+  private_class_method :period_end
+
   def self.safe_gateway_response(verified)
-    {
-      status: verified['status'],
-      channel: verified['channel'],
-      paid_at: verified['paid_at'],
-      gateway_response: verified['gateway_response']
-    }.compact
+    verified.slice('status', 'channel', 'paid_at', 'gateway_response').compact
   end
   private_class_method :safe_gateway_response
 end
