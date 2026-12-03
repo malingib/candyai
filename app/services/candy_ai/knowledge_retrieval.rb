@@ -85,7 +85,9 @@ class CandyAI::KnowledgeRetrieval
       score = lexical_score(document, terms)
       Result.new(document, score, chunk.content) if score.positive?
     end
-    ranked = ranked.sort_by { |result| -result.score }.first(@limit)
+    ranked = ranked.sort_by { |result| -result.score }
+                     .uniq { |result| result.document.id }
+                     .first(@limit)
 
     reciprocal_rank(ranked.map(&:document))
   end
