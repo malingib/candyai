@@ -103,7 +103,7 @@ RSpec.describe CandyAI::ProcessPaystackEventJob do
       attempts: 1,
       signature_verified_at: Time.current
     )
-    proxy = double('delayed job')
+    proxy = instance_double(ActiveJob::ConfiguredJob)
     allow(described_class).to receive(:set).with(wait: 6.minutes).and_return(proxy)
     expect(proxy).to receive(:perform_later).with(event.id)
 
