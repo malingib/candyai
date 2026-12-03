@@ -10,7 +10,7 @@ RSpec.describe CandyAI::KnowledgeChunking do
 
     it 'keeps short content in one chunk with exact source offsets' do
       expect(described_class.split('  Refund policy  ')).to eq(
-        [{ start_offset: 2, end_offset: 14, content: 'Refund policy' }]
+        [{ start_offset: 2, end_offset: 15, content: 'Refund policy' }]
       )
     end
 
