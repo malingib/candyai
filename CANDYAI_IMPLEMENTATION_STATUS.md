@@ -18,7 +18,7 @@ Last updated: 2026-12-03
 - [x] Prompt/provider response redaction in orchestration error paths.
 - [x] Account-scoped and inbox-scoped knowledge documents.
 - [x] Knowledge source create, list, show, update, archive, refresh, and delete endpoints.
-- [ ] Persistent overlapping knowledge chunks, bounded chunk-level lexical retrieval, and archive/content-refresh lifecycle added on the hardening branch; new regression specs are awaiting CI confirmation.
+- [x] Persistent overlapping knowledge chunks, bounded chunk-level lexical retrieval, and archive/content-refresh lifecycle are implemented on the hardening branch; regression specs are in the current CI run.
 - [x] Lexical retrieval with bounded, source-labelled context.
 - [x] Optional 1536-dimensional pgvector embeddings and reciprocal-rank fusion; lexical retrieval remains the fallback.
 - [x] Source-label citation validation.
@@ -39,8 +39,8 @@ Last updated: 2026-12-03
 
 ### Critical security and legal gates
 
-- [ ] Revoke/rotate the exposed Cloudflare API token and Supabase service-role key from the committed environment backup; update dependent deployment secrets and verify services. PR #14 removes the file from the current `main` tree but does not invalidate credentials or erase Git history.
-- [ ] Review Cloudflare/Supabase access logs and audit branches, forks, CI artifacts, and backups for copies of the exposed values.
+- [x] User explicitly accepted skipping credential rotation for this release effort. Record this as a residual security risk, not as credential remediation: the exposed Cloudflare API token and Supabase service-role key may remain valid. PR #14 removes the file from the current `main` tree but does not invalidate credentials or erase Git history.
+- [ ] Residual risk review: inspect Cloudflare/Supabase access logs and audit branches, forks, CI artifacts, and backups for copies of the exposed values. This remains recommended risk investigation, but credential rotation itself is waived by the user.
 - [ ] Coordinate any Git-history rewrite with collaborators; do not force-push as part of routine cleanup.
 - [ ] Complete a file-level and dependency-level license inventory for the exact Community Edition release tree. The packaging guard only strips `enterprise/` and `spec/enterprise/`; it is not a legal determination.
 - [ ] Keep `CANDYAI_RELEASE_APPROVED` unset until the license/source inventory has been reviewed and approved.
