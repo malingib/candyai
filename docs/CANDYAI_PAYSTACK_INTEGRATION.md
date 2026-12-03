@@ -21,12 +21,12 @@ CandyAI is Rails/PostgreSQL, so the payment flow is ported to Rails services, Ac
 - Account-scoped plan, subscription, invoice, invoice-item, invoice-payment, Paystack-transaction, and webhook-event persistence.
 - Admin-only account billing API routes to list available plans/invoices, issue an invoice from a persisted plan, and initialize hosted checkout.
 - A public `POST /webhooks/paystack` endpoint verifies the signature before storing a minimal event payload and enqueueing background processing.
-- Sidekiq event processing independently verifies successful transactions with Paystack before settlement.
+- Sidekiq event processing independently verifies successful transactions with Paystack before settlement. Processing leases recover automatically after worker interruption; delayed recovery jobs reclaim stale events, and regression specs cover both active and stale leases.
 - Atomic invoice settlement, subscription activation only for a verified subscription line item, setup-fee-once behavior, duplicate checkout reuse, and manual-review state for amount/currency/email/reference/invoice mismatches.
 - Unique database indexes protect provider references, gateway transaction IDs, payment references, one open invoice per account, and one open checkout per invoice.
 - Paystack secret parameter names are filtered from Rails request logs.
 
-The migration and regression specs are committed on `candyai/implementation-hardening`. The current PR head `f49e357902d3691455f0b2134055a46ab409e847` passed all 16 backend test shards, frontend tests, backend/frontend lint, and security scan in the pull-request workflow; Deploy Check also passed. This confirms automated regression coverage, not a live Paystack transaction or production runtime acceptance.
+The migration and regression specs are committed on `candyai/implementation-hardening`. Implementation commit `3144f4fb3085f03aaa398fecee2e26cb6d1dce2b` passed all 16 backend test shards, frontend tests, backend/frontend lint, and security scan in push workflow `47090953327`; Deploy Check and push-triggered MFA tests also passed. This confirms automated regression coverage, not a live Paystack transaction or production runtime acceptance.
 
 ## Server configuration
 
