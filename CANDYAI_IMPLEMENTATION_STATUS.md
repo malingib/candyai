@@ -18,6 +18,7 @@ Last updated: 2026-12-03
 - [x] Prompt/provider response redaction in orchestration error paths.
 - [x] Account-scoped and inbox-scoped knowledge documents.
 - [x] Knowledge source create, list, show, update, archive, refresh, and delete endpoints.
+- [ ] Persistent overlapping knowledge chunks, bounded chunk-level lexical retrieval, and archive/content-refresh lifecycle added on the hardening branch; new regression specs are awaiting CI confirmation.
 - [x] Lexical retrieval with bounded, source-labelled context.
 - [x] Optional 1536-dimensional pgvector embeddings and reciprocal-rank fusion; lexical retrieval remains the fallback.
 - [x] Source-label citation validation.
@@ -49,7 +50,7 @@ Last updated: 2026-12-03
 - [ ] Implement Paystack subscription checkout, signed webhook verification, idempotent payment processing, subscription lifecycle, plan entitlements, grace periods, cancellation, and reconciliation.
 - [ ] Define the actual CandyAI plans, prices, billing interval, included usage, overage rules, and suspension policy before enforcing quotas. Do not invent production prices or limits.
 - [ ] Add usage aggregation, quota enforcement, and customer-facing usage/billing views on top of the existing usage-event ledger.
-- [ ] Add document chunking and refresh lifecycle controls for large sources; verify deletion removes embeddings and prevents future retrieval.
+- [ ] Complete chunking verification in CI and end-to-end runtime tests; verify document deletion removes chunks/embeddings and prevents future retrieval, and confirm semantic retrieval remains correctly grounded.
 - [ ] Finish CandyAI product branding across metadata, mailers, auth pages, widget, and admin surfaces.
 
 ### Runtime and operational gates
