@@ -15,21 +15,21 @@ class CandyAI::DunningService
       next unless invoice.status == 'issued' && invoice.balance_minor.positive?
 
       subscription = CandyAI::AccountSubscription.find_by(account_id: invoice.account_id)
-      next unless subscription
-
-      mark_past_due(subscription, now)
-      suspend_if_grace_expired(subscription, now)
+      if subscription
+        mark_past_due(subscription, now)
+        suspend_if_grace_expired(subscription, now)
+      end
       notify_if_due(invoice, subscription, now)
     end
   end
   private_class_method :process_invoice
 
   def self.mark_past_due(subscription, now)
+    return if subscription.status.in?(%w[suspended canceled])
+
     attributes = { status: 'past_due' }
     grace_days = configured_grace_days
-    if grace_days && subscription.grace_ends_at.nil?
-      attributes[:grace_ends_at] = now + grace_days.days
-    end
+    attributes[:grace_ends_at] = now + grace_days.days if grace_days && subscription.grace_ends_at.nil?
     subscription.update!(attributes) if subscription.status == 'active' || attributes[:grace_ends_at]
   end
   private_class_method :mark_past_due
@@ -42,12 +42,12 @@ class CandyAI::DunningService
   end
   private_class_method :suspend_if_grace_expired
 
-  def self.notify_if_due(invoice, subscription, now)
+  def self.notify_if_due(invoice, _subscription, now)
     interval = reminder_interval
     return if invoice.last_dunning_notice_at && invoice.last_dunning_notice_at > now - interval
     return unless smtp_configured?
 
-    CandyAI::BillingMailer.with(invoice: invoice, subscription: subscription).payment_overdue.deliver_now
+    CandyAI::BillingMailer.with(invoice: invoice).payment_overdue.deliver_now
     invoice.update!(
       last_dunning_notice_at: now,
       dunning_notice_count: invoice.dunning_notice_count + 1
