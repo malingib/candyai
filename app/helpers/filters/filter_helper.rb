@@ -116,8 +116,7 @@ module Filters::FilterHelper
     operator = raw_operator.to_s.upcase
     raise CustomExceptions::CustomFilter::InvalidQueryOperator.new({}) unless %w[AND OR].include?(operator)
 
-    # Store only the canonical allowlisted SQL keyword; never interpolate the
-    # original user-supplied value into the generated filter expression.
+    # Interpolate only this canonical allowlisted SQL keyword, never the raw input.
     condition['query_operator'] = operator
   end
 
