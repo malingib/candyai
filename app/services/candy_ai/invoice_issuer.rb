@@ -28,7 +28,7 @@ class CandyAI::InvoiceIssuer
     total = items.sum { |item| item[:quantity] * item[:unit_amount_minor] }
     return activate_free_plan!(account, plan, email) if total.zero?
 
-    create_invoice(account, plan, email, billing_name, items, total)
+    create_invoice(account, plan, email, billing_name: billing_name, items: items, total: total)
   end
   private_class_method :issue_invoice
 
@@ -62,17 +62,16 @@ class CandyAI::InvoiceIssuer
   private_class_method :build_line_items
 
   def self.setup_fee_paid?(account)
-    CandyAI::Invoice.joins(:items, :payments)
-                    .where(
-                      account: account,
-                      status: 'paid',
-                      candy_ai_invoice_payments: { reversed_at: nil },
-                      candy_ai_invoice_items: { item_type: 'setup_fee' }
-                    ).exists?
+    CandyAI::Invoice.joins(:items, :payments).exists?(
+      account: account,
+      status: 'paid',
+      candy_ai_invoice_payments: { reversed_at: nil },
+      candy_ai_invoice_items: { item_type: 'setup_fee' }
+    )
   end
   private_class_method :setup_fee_paid?
 
-  def self.create_invoice(account, plan, email, billing_name, items, total)
+  def self.create_invoice(account, plan, email, billing_name:, items:, total:)
     invoice = CandyAI::Invoice.create!(
       account: account,
       billing_plan: plan,
