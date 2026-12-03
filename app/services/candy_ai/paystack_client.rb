@@ -3,6 +3,7 @@
 require 'net/http'
 require 'json'
 require 'uri'
+require 'openssl'
 
 class CandyAI::PaystackClient
   API_BASE = 'https://api.paystack.co'.freeze
@@ -23,7 +24,7 @@ class CandyAI::PaystackClient
     payload = {
       email: email.to_s.strip.downcase,
       amount: amount_minor,
-      currency: currency,
+      currency: currency.to_s.upcase,
       reference: reference,
       metadata: metadata
     }
@@ -39,7 +40,7 @@ class CandyAI::PaystackClient
   def verify_transaction(reference)
     raise Error, 'Invalid Paystack reference' unless reference.to_s.match?(/\A[A-Za-z0-9.=-]{1,100}\z/)
 
-    request(Net::HTTP::Get, "/transaction/verify/#{ERB::Util.url_encode(reference)}")
+    request(Net::HTTP::Get, "/transaction/verify/#{URI.encode_www_form_component(reference)}")
       .fetch('data', {})
   end
 
