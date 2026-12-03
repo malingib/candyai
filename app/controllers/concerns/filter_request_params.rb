@@ -8,7 +8,7 @@ module FilterRequestParams
   end
 
   def contact_export_filter_params
-    permitted = params.permit(:label, label: [])
+    permitted = params.permit(:label)
     {
       payload: permitted_filter_params[:payload],
       label: permitted[:label]
@@ -22,7 +22,7 @@ module FilterRequestParams
   def permitted_filter_params
     params.permit(
       payload: [
-        :attribute_key, :filter_operator, :query_operator, :custom_attribute_type, :values,
+        :attribute_key, :filter_operator, :query_operator, :attribute_model, :custom_attribute_type, :values,
         { values: [] }
       ]
     )
