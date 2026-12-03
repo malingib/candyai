@@ -7,45 +7,69 @@ class Webhooks::PaystackController < ActionController::API
   MAX_BODY_BYTES = 256.kilobytes
 
   def receive
-    secret_key = ENV['PAYSTACK_SECRET_KEY'].to_s
-    webhook_secret = ENV['PAYSTACK_WEBHOOK_SECRET'].to_s
-    return head :service_unavailable if secret_key.blank?
+    return head :service_unavailable unless paystack_configured?
 
     raw_body = request.body.read
-    return head :bad_request if raw_body.blank? || raw_body.bytesize > MAX_BODY_BYTES
+    return head :bad_request unless valid_body?(raw_body)
+    return head :unauthorized unless valid_signature?(raw_body)
 
-    valid = CandyAI::PaystackSignature.valid?(
-      raw_body: raw_body,
-      headers: request.headers,
-      webhook_secret: webhook_secret,
-      secret_key: secret_key
-    )
-    return head :unauthorized unless valid
-
-    payload = JSON.parse(raw_body)
-    event_type = payload['event'].to_s
-    return head :bad_request if event_type.blank? || payload['data'].is_a?(Hash) == false
-
-    reference = payload.dig('data', 'reference').to_s.presence
-    event_key = Digest::SHA256.hexdigest(raw_body)
-    event = CandyAI::PaystackEvent.create_or_find_by!(event_key: event_key) do |record|
-      record.event_type = event_type.first(100)
-      record.reference = reference
-      record.payload = {
-        'event' => event_type,
-        'data' => {
-          'reference' => reference,
-          'gateway_response' => payload.dig('data', 'gateway_response').to_s.first(300)
-        }
-      }
-      record.signature_verified_at = Time.current
-    end
-
-    CandyAI::ProcessPaystackEventJob.perform_later(event.id) unless event.status == 'processed'
+    event = persist_event(parse_payload(raw_body), raw_body)
+    enqueue_event(event)
     head :ok
   rescue JSON::ParserError
     head :bad_request
   rescue ActiveRecord::RecordNotUnique
     head :ok
+  end
+
+  private
+
+  def paystack_configured?
+    ENV['PAYSTACK_SECRET_KEY'].present?
+  end
+
+  def valid_body?(raw_body)
+    raw_body.present? && raw_body.bytesize <= MAX_BODY_BYTES
+  end
+
+  def valid_signature?(raw_body)
+    CandyAI::PaystackSignature.valid?(
+      raw_body: raw_body,
+      headers: request.headers,
+      webhook_secret: ENV['PAYSTACK_WEBHOOK_SECRET'].to_s,
+      secret_key: ENV['PAYSTACK_SECRET_KEY'].to_s
+    )
+  end
+
+  def parse_payload(raw_body)
+    payload = JSON.parse(raw_body)
+    valid_event = payload['event'].present? && payload['data'].is_a?(Hash)
+    raise JSON::ParserError, 'Invalid Paystack event payload' unless valid_event
+
+    payload
+  end
+
+  def persist_event(payload, raw_body)
+    reference = payload.dig('data', 'reference').to_s.presence
+    CandyAI::PaystackEvent.create_or_find_by!(event_key: Digest::SHA256.hexdigest(raw_body)) do |record|
+      record.event_type = payload['event'].first(100)
+      record.reference = reference
+      record.payload = minimal_payload(payload, reference)
+      record.signature_verified_at = Time.current
+    end
+  end
+
+  def minimal_payload(payload, reference)
+    {
+      'event' => payload['event'],
+      'data' => {
+        'reference' => reference,
+        'gateway_response' => payload.dig('data', 'gateway_response').to_s.first(300)
+      }
+    }
+  end
+
+  def enqueue_event(event)
+    CandyAI::ProcessPaystackEventJob.perform_later(event.id) unless event.status == 'processed'
   end
 end
