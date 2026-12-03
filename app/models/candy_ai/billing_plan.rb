@@ -22,4 +22,9 @@ class CandyAI::BillingPlan < ApplicationRecord
 
   scope :active, -> { where(active: true) }
   scope :ordered, -> { order(:position, :name) }
+
+  private
+
+  scope :active, -> { where(active: true) }
+  scope :ordered, -> { order(:position, :name) }
 end
