@@ -71,20 +71,20 @@ class CandyAI::InvoiceIssuer
   end
   private_class_method :setup_fee_paid?
 
-  def self.create_invoice(account, plan, email, billing_name:, items:, total:)
+  def self.create_invoice(account, plan, email, details)
     invoice = CandyAI::Invoice.create!(
       account: account,
       billing_plan: plan,
       invoice_number: "CANDY-#{Time.current.strftime('%Y%m%d')}-#{SecureRandom.hex(4).upcase}",
-      billing_name_snapshot: billing_name.to_s.first(160).presence || account.name,
+      billing_name_snapshot: details[:billing_name].to_s.first(160).presence || account.name,
       billing_email_snapshot: email,
       currency: plan.currency,
-      subtotal_minor: total,
+      subtotal_minor: details[:total],
       status: 'issued',
       due_on: Date.current + 14,
       issued_at: Time.current
     )
-    items.each { |item| invoice.items.create!(item) }
+    details[:items].each { |item| invoice.items.create!(item) }
     { invoice: invoice, subscription: nil }
   end
   private_class_method :create_invoice
