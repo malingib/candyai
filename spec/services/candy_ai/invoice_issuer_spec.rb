@@ -24,6 +24,32 @@ RSpec.describe CandyAI::InvoiceIssuer do
     expect(result[:invoice].items.pluck(:item_type)).to contain_exactly('subscription', 'setup_fee')
   end
 
+  it 'reuses an outstanding invoice rather than creating duplicate charges' do
+    first = described_class.call(account: account, plan: plan, billing_email: 'billing@example.com')[:invoice]
+    second = described_class.call(account: account, plan: plan, billing_email: 'billing@example.com')[:invoice]
+
+    expect(second.id).to eq(first.id)
+    expect(CandyAI::Invoice.where(account: account, status: 'issued').count).to eq(1)
+  end
+
+  it 'rejects a different plan while an earlier invoice remains unpaid' do
+    described_class.call(account: account, plan: plan, billing_email: 'billing@example.com')
+    other_plan = CandyAI::BillingPlan.create!(
+      key: 'other-monthly',
+      name: 'Other',
+      currency: 'KES',
+      price_minor: 60_000,
+      setup_fee_minor: 0,
+      billing_interval: 'month',
+      billing_interval_count: 1,
+      entitlements: {}
+    )
+
+    expect do
+      described_class.call(account: account, plan: other_plan, billing_email: 'billing@example.com')
+    end.to raise_error(ArgumentError, 'an unpaid invoice already exists for this account')
+  end
+
   it 'charges a setup fee only once after a previous setup invoice is paid' do
     first = described_class.call(account: account, plan: plan, billing_email: 'billing@example.com')[:invoice]
     first.payments.create!(amount_minor: first.subtotal_minor, method: 'manual', reference: 'manual-1', paid_at: Time.current)
