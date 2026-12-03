@@ -41,14 +41,14 @@ class CandyAI::KnowledgeChunking
     finish = [cursor + CHUNK_CHARS, text.length].min
     return finish if finish == text.length
 
-    boundary = text.rindex(/\\s/, finish)
+    boundary = text.rindex(/\s/, finish)
     boundary && boundary > cursor + (CHUNK_CHARS / 2) ? boundary : finish
   end
   private_class_method :chunk_end
 
   def self.append_chunk(chunks, text, cursor, finish)
     excerpt = text[cursor...finish].to_s
-    leading_trim = excerpt.index(/\\S/) || excerpt.length
+    leading_trim = excerpt.index(/\S/) || excerpt.length
     trailing_trim = excerpt.rstrip.length
     return if leading_trim >= trailing_trim
 
