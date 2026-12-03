@@ -1,0 +1,6 @@
+Your CandyAI invoice <%= @invoice.invoice_number %> is overdue.
+
+Outstanding balance: <%= @invoice.currency %> <%= format('%.2f', @invoice.balance_minor / 100.0) %>
+
+Review the invoice and complete payment in your billing settings:
+<%= @billing_url %>
