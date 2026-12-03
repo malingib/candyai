@@ -31,7 +31,13 @@ class Webhooks::PaystackController < ActionController::API
     event = CandyAI::PaystackEvent.create_or_find_by!(event_key: event_key) do |record|
       record.event_type = event_type.first(100)
       record.reference = reference
-      record.payload = { 'event' => event_type, 'data' => { 'reference' => reference, 'gateway_response' => payload.dig('data', 'gateway_response').to_s.first(300) } }
+      record.payload = {
+        'event' => event_type,
+        'data' => {
+          'reference' => reference,
+          'gateway_response' => payload.dig('data', 'gateway_response').to_s.first(300)
+        }
+      }
       record.signature_verified_at = Time.current
     end
 
