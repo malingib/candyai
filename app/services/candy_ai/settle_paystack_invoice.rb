@@ -7,13 +7,13 @@ class CandyAI::SettlePaystackInvoice
     invoice.with_lock do
       transaction.lock!
       transaction.reload
-      return { duplicate: true, settled: true } if transaction.status == 'success'
+      next({ duplicate: true, settled: true }) if transaction.status == 'success'
 
       unless transaction.status.in?(%w[initializing pending])
-        return mark_for_review(transaction, 'Checkout is not in a settleable state')
+        next mark_for_review(transaction, 'Checkout is not in a settleable state')
       end
 
-      amount = Integer(verified['amount'].to_s, 10) rescue nil
+      amount = parse_minor_amount(verified['amount'])
       email = verified.dig('customer', 'email').to_s.strip.downcase
       gateway_id = verified['id'].to_s
       matches = verified['status'] == 'success' &&
@@ -26,7 +26,7 @@ class CandyAI::SettlePaystackInvoice
                 invoice.status == 'issued' &&
                 invoice.balance_minor == transaction.amount_minor
 
-      return mark_for_review(transaction, 'Verified Paystack transaction did not match the invoice') unless matches
+      next mark_for_review(transaction, 'Verified Paystack transaction did not match the invoice') unless matches
 
       CandyAI::InvoicePayment.create!(
         invoice: invoice,
