@@ -1,5 +1,6 @@
 class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   include Sift
+  include FilterRequestParams
   sort_on :email, type: :string
   sort_on :name, internal_name: :order_on_name, type: :scope, scope_params: [:direction]
   sort_on :phone_number, type: :string
@@ -168,27 +169,6 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
       inbox: inbox,
       source_id: params[:source_id]
     ).perform
-  end
-
-  def contact_filter_params
-    params.permit(
-      payload: [
-        :attribute_key, :filter_operator, :query_operator, :custom_attribute_type, :values,
-        { values: [] }
-      ]
-    )
-  end
-
-  def contact_export_filter_params
-    permitted = params.permit(
-      :label,
-      label: [],
-      payload: [
-        :attribute_key, :filter_operator, :query_operator, :custom_attribute_type, :values,
-        { values: [] }
-      ]
-    )
-    { payload: permitted[:payload], label: permitted[:label] }
   end
 
   def permitted_params
