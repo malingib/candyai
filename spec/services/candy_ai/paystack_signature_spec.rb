@@ -34,7 +34,7 @@ RSpec.describe CandyAI::PaystackSignature do
       headers = { 'Paystack-Signature' => "t=#{timestamp},v1=whk_test:#{digest}" }
 
       expect(described_class.valid?(
-            raw_body: body, headers: headers, webhook_secret: webhook_secret, now: now + 301.seconds
+              raw_body: body, headers: headers, webhook_secret: webhook_secret, now: now + 301.seconds
       )).to be(false)
     end
 
@@ -80,7 +80,7 @@ RSpec.describe CandyAI::PaystackSignature do
       secret_key = 'sk_test_legacy_secret'
       legacy_digest = signature(secret_key, body)
       headers = {
-        'Paystack-Signature' => "t=#{timestamp},v1=whk_test:#{"0" * 128}",
+        'Paystack-Signature' => "t=#{timestamp},v1=whk_test:#{'0' * 128}",
         'X-Paystack-Signature' => legacy_digest
       }
 
