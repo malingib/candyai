@@ -27,7 +27,7 @@ class CandyAI::PaystackSignature
     timestamp = fields.find { |field| field.start_with?('t=') }&.delete_prefix('t=')
     signatures = signature_values(fields)
     signed_at = Integer(timestamp, 10)
-    return false if (now.to_i - signed_at).abs > MAX_CLOCK_SKEW_SECONDS || signatures.empty?
+    return false unless timestamp_valid?(signed_at, now) && signatures.any?
 
     expected = OpenSSL::HMAC.hexdigest('SHA512', secret, "#{timestamp}.#{raw_body}")
     signatures.any? { |signature| valid_digest?(expected, signature) }
@@ -35,6 +35,11 @@ class CandyAI::PaystackSignature
     false
   end
   private_class_method :verify_timestamped
+
+  def self.timestamp_valid?(signed_at, now)
+    (now.to_i - signed_at).abs <= MAX_CLOCK_SKEW_SECONDS
+  end
+  private_class_method :timestamp_valid?
 
   def self.signature_values(fields)
     fields.filter_map do |field|
