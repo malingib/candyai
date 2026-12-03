@@ -20,6 +20,12 @@ trigger_hourly_scheduled_items_job:
   class: 'Internal::TriggerHourlyScheduledItemsJob'
   queue: scheduled_jobs
 
+# CandyAI overdue invoice reminders and configurable subscription grace enforcement
+candy_ai_billing_dunning_job:
+  cron: '15 * * * *'
+  class: 'CandyAI::ProcessBillingDunningJob'
+  queue: scheduled_jobs
+
 # executed At every minute..
 trigger_imap_email_inboxes_job:
   cron: '*/1 * * * *'
