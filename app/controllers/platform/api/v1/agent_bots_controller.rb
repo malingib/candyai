@@ -37,7 +37,14 @@ class Platform::Api::V1::AgentBotsController < PlatformController
   end
 
   def agent_bot_params
-    params.permit(:name, :description, :account_id, :outgoing_url, :avatar, :avatar_url)
+    attributes = params.permit(:name, :description, :outgoing_url, :avatar, :avatar_url)
+    attributes[:account] = permitted_account if params[:account_id].present?
+    attributes
+  end
+
+  def permitted_account
+    account = Account.find(params[:account_id])
+    @platform_app.platform_app_permissibles.find_by!(permissible: account).permissible
   end
 
   def process_avatar_from_url
