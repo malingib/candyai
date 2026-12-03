@@ -7,7 +7,9 @@ class CandyAI::SettlePaystackInvoice
       transaction.lock!
       transaction.reload
       next({ duplicate: true, settled: true }) if transaction.status == 'success'
-      next mark_for_review(transaction, 'Checkout is not in a settleable state') unless transaction.status.in?(%w[initializing pending])
+      unless transaction.status.in?(%w[initializing pending])
+        next mark_for_review(transaction, 'Checkout is not in a settleable state')
+      end
       next mark_for_review(transaction, 'Verified Paystack transaction did not match the invoice') unless payment_matches?(transaction, invoice, verified)
 
       record_payment!(transaction, invoice, verified)
@@ -16,15 +18,25 @@ class CandyAI::SettlePaystackInvoice
   end
 
   def self.payment_matches?(transaction, invoice, verified)
-    verified['status'] == 'success' &&
-      verified['reference'] == transaction.reference &&
+    valid_transaction_identity?(transaction, verified) &&
+      valid_invoice_balance?(transaction, invoice)
+  end
+  private_class_method :payment_matches?
+
+  def self.valid_transaction_identity?(transaction, verified)
+    verified['status'] == 'success' && verified['reference'] == transaction.reference &&
       parse_minor_amount(verified['amount']) == transaction.amount_minor &&
       verified['currency'].to_s.upcase == transaction.currency &&
       verified.dig('customer', 'email').to_s.strip.downcase == transaction.customer_email &&
-      verified['id'].present? && transaction.account_id == invoice.account_id &&
-      invoice.status == 'issued' && invoice.balance_minor == transaction.amount_minor
+      verified['id'].present?
   end
-  private_class_method :payment_matches?
+  private_class_method :valid_transaction_identity?
+
+  def self.valid_invoice_balance?(transaction, invoice)
+    transaction.account_id == invoice.account_id && invoice.status == 'issued' &&
+      invoice.balance_minor == transaction.amount_minor
+  end
+  private_class_method :valid_invoice_balance?
 
   def self.record_payment!(transaction, invoice, verified)
     CandyAI::InvoicePayment.create!(
