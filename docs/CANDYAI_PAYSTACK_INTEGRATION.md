@@ -32,11 +32,12 @@ The migration and new regression specs are committed on `candyai/implementation-
 
 Set these only in the Rails server's secret environment:
 
-- `PAYSTACK_SECRET_KEY`: use the Test Secret Key (`sk_test_...`) for acceptance. Configure a Live Secret Key only after test acceptance and release approval.
+- `PAYSTACK_SECRET_KEY`: use the Test Secret Key (`sk_test_...`) for acceptance. Live Secret Keys (`sk_live_...`) are rejected by default.
 - `PAYSTACK_WEBHOOK_SECRET`: the Paystack webhook signing secret (`whsec_...`). Keep test and live signing secrets separate.
 - `PAYSTACK_CALLBACK_URL` (optional): an HTTPS URL on the CandyAI application to return the customer after checkout.
+- `PAYSTACK_LIVE_MODE_ENABLED`: leave unset or `false`; the application rejects Live Secret Keys unless this is explicitly set to `true` after successful Test Mode acceptance and release approval. No Live Mode enablement is authorized or assumed here.
 
-Never set these as `VITE_*` variables, expose them to browser code, commit them, or include them in migrations. The API secret key is used only by Rails.
+Never set these as `VITE_*` variables, expose them to browser code, commit them, or include them in migrations. The API secret key is used only by Rails. CandyAI follows MobiWave WA's Test Mode first / Live Mode disabled-by-default guard.
 
 Configure the Paystack webhook URL as:
 
@@ -67,9 +68,9 @@ The customer return/callback URL is not proof of payment. Fulfilment depends on 
 
 - A platform-owner plan-management interface and controlled creation/update of plan records.
 - Actual CandyAI plan prices, billing intervals, included usage, overage rules, and suspension policy. These are deliberately not seeded or hard-coded.
-- Automated renewal invoice generation, failed-payment grace periods, cancellation, dunning, and reconciliation workflows.
+- Automated renewal invoice generation, failed-payment grace periods, cancellation, hourly dunning, and reconciliation workflows. MobiWave WA already has an hourly dunning worker; CandyAI still needs its Rails equivalent.
 - Enforcement of plan entitlements against the existing AI usage-event ledger.
 - Customer-facing billing/usage UI and platform billing administration.
-- End-to-end test-mode acceptance covering success, failure, abandoned checkout, duplicate/replayed events, invalid/stale signatures, amount/currency/email mismatches, concurrency, and settlement reconciliation.
+- End-to-end test-mode acceptance against Paystack covering success, failure, abandoned checkout, duplicate/concurrent/replayed events, invalid/stale signatures, amount/currency/email mismatches, and settlement reconciliation. A real billable CandyAI test checkout has not yet been completed.
 
 Do not enable live payments or claim subscription billing is operational until these gates and fresh CI/runtime verification are complete.
