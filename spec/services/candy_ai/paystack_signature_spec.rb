@@ -17,50 +17,43 @@ RSpec.describe CandyAI::PaystackSignature do
       digest = signature(webhook_secret, "#{timestamp}.#{body}")
       headers = { 'Paystack-Signature' => "t=#{timestamp},v1=whk_test:#{digest}" }
 
-      valid = described_class.valid?(raw_body: body, headers: headers, webhook_secret: webhook_secret, now: now)
-      expect(valid).to be(true)
+      expect(valid_signature(headers: headers, secret: webhook_secret)).to be(true)
     end
 
     it 'accepts any valid v1 signature during signing-secret rotation' do
       digest = signature(webhook_secret, "#{timestamp}.#{body}")
       headers = { 'Paystack-Signature' => "t=#{timestamp},v1=whk_old:#{'0' * 128},v1=whk_new:#{digest}" }
 
-      valid = described_class.valid?(raw_body: body, headers: headers, webhook_secret: webhook_secret, now: now)
-      expect(valid).to be(true)
+      expect(valid_signature(headers: headers, secret: webhook_secret)).to be(true)
     end
 
     it 'rejects timestamps outside the five-minute window' do
       digest = signature(webhook_secret, "#{timestamp}.#{body}")
       headers = { 'Paystack-Signature' => "t=#{timestamp},v1=whk_test:#{digest}" }
 
-      expect(described_class.valid?(
-              raw_body: body, headers: headers, webhook_secret: webhook_secret, now: now + 301.seconds
-      )).to be(false)
+      expect(valid_signature(headers: headers, secret: webhook_secret, time: now + 301.seconds)).to be(false)
     end
 
     it 'rejects a modified raw body' do
       digest = signature(webhook_secret, "#{timestamp}.#{body}")
       headers = { 'Paystack-Signature' => "t=#{timestamp},v1=whk_test:#{digest}" }
 
-      expect(described_class.valid?(
-          raw_body: body.sub('success', 'failed'), headers: headers, webhook_secret: webhook_secret, now: now
-      )).to be(false)
+      expect(valid_signature(headers: headers, secret: webhook_secret, payload: body.sub('success', 'failed')))
+        .to be(false)
     end
 
     it 'rejects malformed and missing signatures' do
-      expect(described_class.valid?(
-          raw_body: body, headers: { 'Paystack-Signature' => 't=invalid,v1=broken' },
-          webhook_secret: webhook_secret, now: now
-      )).to be(false)
-      expect(described_class.valid?(raw_body: body, headers: {}, webhook_secret: webhook_secret, now: now)).to be(false)
+      malformed = { 'Paystack-Signature' => 't=invalid,v1=broken' }
+
+      expect(valid_signature(headers: malformed, secret: webhook_secret)).to be(false)
+      expect(valid_signature(headers: {}, secret: webhook_secret)).to be(false)
     end
 
     it 'supports the legacy X-Paystack-Signature while migrating to signing secrets' do
       secret_key = 'sk_test_legacy_secret'
-      digest = signature(secret_key, body)
-      headers = { 'X-Paystack-Signature' => digest }
+      headers = { 'X-Paystack-Signature' => signature(secret_key, body) }
 
-      expect(described_class.valid?(raw_body: body, headers: headers, secret_key: secret_key, now: now)).to be(true)
+      expect(valid_signature(headers: headers, secret_key: secret_key)).to be(true)
     end
 
     it 'does not use the legacy signature when a modern header is present without its signing secret' do
@@ -71,9 +64,7 @@ RSpec.describe CandyAI::PaystackSignature do
         'X-Paystack-Signature' => legacy_digest
       }
 
-      expect(described_class.valid?(
-        raw_body: body, headers: headers, secret_key: secret_key, now: now
-      )).to be(false)
+      expect(valid_signature(headers: headers, secret_key: secret_key)).to be(false)
     end
 
     it 'does not fall back to the legacy header when a modern signature is present but invalid' do
@@ -84,9 +75,17 @@ RSpec.describe CandyAI::PaystackSignature do
         'X-Paystack-Signature' => legacy_digest
       }
 
-      expect(described_class.valid?(
-        raw_body: body, headers: headers, webhook_secret: webhook_secret, secret_key: secret_key, now: now
-      )).to be(false)
+      expect(valid_signature(headers: headers, secret: webhook_secret, secret_key: secret_key)).to be(false)
     end
+  end
+
+  def valid_signature(headers:, secret: nil, secret_key: nil, payload: body, time: now)
+    described_class.valid?(
+      raw_body: payload,
+      headers: headers,
+      webhook_secret: secret,
+      secret_key: secret_key,
+      now: time
+    )
   end
 end
