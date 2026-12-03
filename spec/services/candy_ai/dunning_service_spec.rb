@@ -59,6 +59,14 @@ RSpec.describe CandyAI::DunningService do
     expect(subscription.grace_ends_at).to be_nil
   end
 
+  it 'marks pending subscriptions past due when their invoice is overdue' do
+    subscription.update!(status: 'pending')
+
+    described_class.call(now: Time.current)
+
+    expect(subscription.reload.status).to eq('past_due')
+  end
+
   it 'sets a configured grace period and suspends only after it expires' do
     allow(described_class).to receive(:configured_grace_days).and_return(5)
 
