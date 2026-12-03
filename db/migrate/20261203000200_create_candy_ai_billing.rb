@@ -131,7 +131,7 @@ class CreateCandyAIBilling < ActiveRecord::Migration[7.0]
     add_index :candy_ai_paystack_transactions, :reference, unique: true
     add_index :candy_ai_paystack_transactions, :gateway_transaction_id, unique: true,
                                                                         where: 'gateway_transaction_id IS NOT NULL',
-                         name: 'idx_candy_ai_paystack_gateway_transaction'
+                                                                        name: 'idx_candy_ai_paystack_gateway_transaction'
     add_index :candy_ai_paystack_transactions, :invoice_id, unique: true,
                                                             where: "status IN ('initializing', 'pending')", name: 'idx_candy_ai_paystack_open_invoice'
     add_check_constraint :candy_ai_paystack_transactions, 'amount_minor > 0', name: 'candy_ai_paystack_amount_positive'

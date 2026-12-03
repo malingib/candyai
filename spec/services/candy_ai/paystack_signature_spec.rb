@@ -50,7 +50,7 @@ RSpec.describe CandyAI::PaystackSignature do
     it 'rejects malformed and missing signatures' do
       expect(described_class.valid?(
           raw_body: body, headers: { 'Paystack-Signature' => 't=invalid,v1=broken' },
-        webhook_secret: webhook_secret, now: now
+          webhook_secret: webhook_secret, now: now
       )).to be(false)
       expect(described_class.valid?(raw_body: body, headers: {}, webhook_secret: webhook_secret, now: now)).to be(false)
     end
