@@ -29,7 +29,7 @@ class Api::V1::ProfilesController < Api::BaseController
   end
 
   def set_active_account
-    @user.account_users.find_by(account_id: profile_params[:account_id]).update(active_at: Time.now.utc)
+    @user.account_users.find_by!(account_id: active_account_params[:account_id]).update!(active_at: Time.current)
     head :ok
   end
 
@@ -47,6 +47,10 @@ class Api::V1::ProfilesController < Api::BaseController
 
   def set_user
     @user = current_user
+  end
+
+  def active_account_params
+    params.expect(profile: [:account_id])
   end
 
   def availability_params
@@ -67,7 +71,6 @@ class Api::V1::ProfilesController < Api::BaseController
       :display_name,
       :avatar,
       :message_signature,
-      :account_id,
       ui_settings: {}
     )
   end
