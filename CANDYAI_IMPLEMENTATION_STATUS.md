@@ -18,7 +18,7 @@ Last updated: 2026-12-03
 - [x] Prompt/provider response redaction in orchestration error paths.
 - [x] Account-scoped and inbox-scoped knowledge documents.
 - [x] Knowledge source create, list, show, update, archive, refresh, and delete endpoints.
-- [x] Persistent overlapping knowledge chunks, bounded chunk-level lexical retrieval, and archive/content-refresh lifecycle are implemented on the hardening branch. Chunk refresh now runs atomically during document saves; archive removes chunks and document deletion cascades cleanup. Full regression verification is pending.
+- [x] Persistent overlapping knowledge chunks, bounded chunk-level lexical retrieval, and archive/content-refresh lifecycle are implemented on the hardening branch. Chunk refresh now runs atomically during document saves; archive removes chunks and document deletion cascades cleanup. The complete backend test matrix has passed on the current hardening PR head.
 - [x] Lexical retrieval with bounded, source-labelled context.
 - [x] Optional 1536-dimensional pgvector embeddings and reciprocal-rank fusion; lexical retrieval remains the fallback.
 - [x] Source-label citation validation.
@@ -32,7 +32,7 @@ Last updated: 2026-12-03
 
 - The hardening branch fixes stale-message ordering, response idempotency, and preservation of `waiting_since` during bot handoff.
 - The web-widget inbox API regression is fixed in the API view; dynamic values are JSON-escaped and the GET inbox endpoint has a regression spec.
-- Full CI #357 and MFA #356 passed on the earlier web-widget-only commit `5cfcf7f44d179e30f91fc57eafa46fcb0da39dd8`; these results do not cover later knowledge chunking changes. The latest chunking run exposed splitter and lifecycle failures, which have since been corrected in commits `c3076c272f2b4c223a2c686090b29e0f16a4f54d` and `0c01c00d8e9cb9019e3a5c62fac353635b8cd3b6`. Fresh CE/MFA verification is pending.
+- The current PR #13 head `f49e357902d3691455f0b2134055a46ab409e847` passed the complete `Run Chatwoot CE spec` pull-request workflow: all 16 backend test shards, frontend tests, backend/frontend lint, and security scan passed. The Deploy Check also passed. The separate push-triggered workflow is still completing; it is not needed to establish the successful PR workflow result. MFA pull-request checks were skipped by workflow conditions; the push-triggered MFA workflow passed.
 - Brakeman scans the Community Edition tree only, with a separate gate for High-confidence findings. Confirm the current scan's detailed findings before release; do not infer that a clean security gate constitutes legal or operational approval.
 
 ## Remaining release gates
@@ -48,7 +48,7 @@ Last updated: 2026-12-03
 ### Product and commercial gates
 
 - [x] Port the MobiWave WA Paystack security primitives into Rails: timestamped raw-body HMAC-SHA512 webhook verification (with legacy transition support), server-side transaction initialize/verify client, request validation/timeouts, secret log filtering, and Test Mode first / Live Mode disabled-by-default guard.
-- [x] Add account-scoped billing plans, subscriptions, invoices, invoice items/payments, Paystack transaction/event ledgers, account-admin checkout/invoice APIs, signed public webhook intake, Sidekiq processing, independent transaction verification, atomic settlement, duplicate protection, setup-fee-once handling, and manual review on mismatches. Regression specs cover signatures, client requests, invoice issuance, checkout reuse, settlement, webhook intake, and event processing. Fresh CI verification is pending. CandyAI rejects `sk_live_` credentials unless `PAYSTACK_LIVE_MODE_ENABLED=true` is explicitly set after test acceptance and release approval; Live Mode is not enabled.
+- [x] Add account-scoped billing plans, subscriptions, invoices, invoice items/payments, Paystack transaction/event ledgers, account-admin checkout/invoice APIs, signed public webhook intake, Sidekiq processing, independent transaction verification, atomic settlement, duplicate protection, setup-fee-once handling, and manual review on mismatches. Regression specs cover signatures, client requests, invoice issuance, checkout reuse, settlement, webhook intake, and event processing. Fresh PR CI verification passed on `f49e357902d3691455f0b2134055a46ab409e847`. CandyAI rejects `sk_live_` credentials unless `PAYSTACK_LIVE_MODE_ENABLED=true` is explicitly set after test acceptance and release approval; Live Mode is not enabled.
 - [ ] Complete plan administration, recurring invoice generation, failed-payment grace periods, cancellation, hourly dunning/reconciliation, entitlement/quota enforcement, and customer-facing billing/usage UI. Define CandyAI's actual prices and usage allowances before enforcing quotas. See `docs/CANDYAI_PAYSTACK_INTEGRATION.md`.
 - [ ] Define the actual CandyAI plans, prices, billing interval, included usage, overage rules, and suspension policy before enforcing quotas. Do not invent production prices or limits.
 - [ ] Add usage aggregation, quota enforcement, and customer-facing usage/billing views on top of the existing usage-event ledger.
@@ -57,10 +57,10 @@ Last updated: 2026-12-03
 
 ### Runtime and operational gates
 
-- [ ] Run the complete CI suite green, including all 16 backend shards, frontend tests, lint, dependency audit, and security checks on the current hardening head. Earlier green runs #357 (`47052943590`) and #356 (`47052943510`) predate the knowledge-chunking implementation and are not release verification.
+- [x] Complete PR CI on the hardening head: all 16 backend shards, frontend tests, backend/frontend lint, and security scan passed; Deploy Check passed. MFA push workflow passed. PR MFA workflow was skipped by its workflow condition.
 - [ ] Run a real Rails + PostgreSQL/pgvector + Redis + Sidekiq boot and smoke test against the release candidate.
 - [ ] Verify embedding generation and semantic retrieval against a configured embeddings-capable provider; verify lexical fallback when embeddings are unavailable.
-- [ ] Test tenant/inbox isolation, permissions, abuse controls, retries, handoff, payment webhook replay, and secret redaction end to end. Paystack signature, checkout, invoice, settlement, webhook, and job regression specs have been added; their fresh CI results are pending. A real billable CandyAI Test Mode checkout has not yet been completed. Concurrency/replay/reconciliation acceptance remains outstanding; MobiWave WA's hourly dunning worker still needs a CandyAI Rails equivalent.
+- [ ] Test tenant/inbox isolation, permissions, abuse controls, retries, handoff, payment webhook replay, and secret redaction end to end. Paystack signature, checkout, invoice, settlement, webhook, and job regression specs have been added; their fresh PR CI results passed on `f49e357902d3691455f0b2134055a46ab409e847`. A real billable CandyAI Test Mode checkout has not yet been completed; this requires the CandyAI server secrets and an authorized Paystack test transaction. Concurrency/replay/reconciliation acceptance remains outstanding; MobiWave WA's hourly dunning worker still needs a CandyAI Rails equivalent.
 - [ ] Select and validate production hosting for the Rails/Sidekiq/PostgreSQL/Redis stack. Vercel alone is not the runtime for this application.
 - [ ] Publish a container only after licensing approval and explicit repository-variable release approval; use the CandyAI-owned GHCR package.
 
