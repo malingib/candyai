@@ -5,6 +5,21 @@ require 'rails_helper'
 RSpec.describe CandyAI::PaystackClient do
   subject(:client) { described_class.new(secret_key: 'sk_test_candyai_secret') }
 
+  describe 'mode guard' do
+    it 'rejects live credentials unless the platform explicitly enables live mode' do
+      ClimateControl.modify(PAYSTACK_LIVE_MODE_ENABLED: nil) do
+        expect { described_class.new(secret_key: 'sk_live_candyai_secret') }
+          .to raise_error(CandyAI::PaystackClient::Error, 'Paystack live mode is disabled')
+      end
+    end
+
+    it 'allows test credentials without a live-mode override' do
+      ClimateControl.modify(PAYSTACK_LIVE_MODE_ENABLED: nil) do
+        expect(described_class.new(secret_key: 'sk_test_candyai_secret').test_mode?).to be(true)
+      end
+    end
+  end
+
   describe '#initialize_transaction' do
     it 'initializes a server-priced KES checkout and returns the hosted URL' do
       stub_request(:post, 'https://api.paystack.co/transaction/initialize')
