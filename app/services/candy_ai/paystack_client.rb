@@ -48,7 +48,8 @@ class CandyAI::PaystackClient
 
   def validate_transaction!(email, amount_minor, currency, reference, metadata)
     raise Error, 'A valid customer email is required' unless email.to_s.match?(/\A[^@\s]+@[^@\s]+\.[^@\s]+\z/)
-    raise Error, 'Amount must be a positive integer in minor units' unless amount_minor.is_a?(Integer) && amount_minor.positive?
+    valid_amount = amount_minor.is_a?(Integer) && amount_minor.positive?
+    raise Error, 'Amount must be a positive integer in minor units' unless valid_amount
     raise Error, 'Unsupported billing currency' unless CURRENCIES.include?(currency.to_s.upcase)
     raise Error, 'Invalid Paystack reference' unless reference.to_s.match?(/\A[A-Za-z0-9.=-]{1,100}\z/)
     raise Error, 'Metadata must be an object' unless metadata.is_a?(Hash)
