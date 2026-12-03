@@ -16,10 +16,20 @@ class V2::ReportBuilder
   end
 
   def timeseries
-    return send(params[:metric]) if metric_valid?
-
-    Rails.logger.error "ReportBuilder: Invalid metric - #{params[:metric]}"
-    {}
+    case params[:metric]
+    when 'conversations_count' then conversations_count
+    when 'incoming_messages_count' then incoming_messages_count
+    when 'outgoing_messages_count' then outgoing_messages_count
+    when 'avg_first_response_time' then avg_first_response_time
+    when 'avg_resolution_time' then avg_resolution_time
+    when 'reply_time' then reply_time
+    when 'resolutions_count' then resolutions_count
+    when 'bot_resolutions_count' then bot_resolutions_count
+    when 'bot_handoffs_count' then bot_handoffs_count
+    else
+      Rails.logger.error "ReportBuilder: Invalid metric - #{params[:metric]}"
+      {}
+    end
   end
 
   # For backward compatible with old report
@@ -72,17 +82,6 @@ class V2::ReportBuilder
 
   private
 
-  def metric_valid?
-    %w[conversations_count
-       incoming_messages_count
-       outgoing_messages_count
-       avg_first_response_time
-       avg_resolution_time reply_time
-       resolutions_count
-       bot_resolutions_count
-       bot_handoffs_count
-       reply_time].include?(params[:metric])
-  end
 
   def inbox
     @inbox ||= account.inboxes.find(params[:id])
