@@ -39,7 +39,28 @@ json.website_url resource.channel.try(:website_url)
 json.hmac_mandatory resource.channel.try(:hmac_mandatory)
 json.welcome_title resource.channel.try(:welcome_title)
 json.welcome_tagline resource.channel.try(:welcome_tagline)
-json.web_widget_script resource.channel.try(:web_widget_script)
+if resource.web_widget?
+  widget_base_url = ERB::Util.json_escape(ENV.fetch('FRONTEND_URL', '').to_json)
+  widget_website_token = ERB::Util.json_escape(resource.channel.website_token.to_json)
+  widget_script = <<~JAVASCRIPT
+    (function(d,t) {
+      var BASE_URL = #{widget_base_url};
+      var g = d.createElement(t), s = d.getElementsByTagName(t)[0];
+      g.src = BASE_URL + "/packs/js/sdk.js";
+      g.async = true;
+      s.parentNode.insertBefore(g, s);
+      g.onload = function() {
+        window.chatwootSDK.run({
+          websiteToken: #{widget_website_token},
+          baseUrl: BASE_URL
+        });
+      };
+    })(document, "script");
+  JAVASCRIPT
+  json.web_widget_script javascript_tag(widget_script)
+else
+  json.web_widget_script resource.channel.try(:web_widget_script)
+end
 json.website_token resource.channel.try(:website_token)
 json.selected_feature_flags resource.channel.try(:selected_feature_flags)
 json.reply_time resource.channel.try(:reply_time)
