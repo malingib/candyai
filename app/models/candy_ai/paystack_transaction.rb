@@ -15,5 +15,15 @@ class CandyAI::PaystackTransaction < ApplicationRecord
   validates :currency, inclusion: { in: %w[KES USD] }
   validates :status, inclusion: { in: STATUSES }
 
+  validate :invoice_belongs_to_account
+
   scope :open, -> { where(status: %w[initializing pending]) }
+
+  private
+
+  def invoice_belongs_to_account
+    return if invoice.blank? || account_id == invoice.account_id
+
+    errors.add(:invoice, 'must belong to the same account')
+  end
 end
