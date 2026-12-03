@@ -8,7 +8,9 @@ class CandyAI::PaystackSignature
 
   def self.valid?(raw_body:, headers:, webhook_secret: nil, secret_key: nil, now: Time.current)
     modern_header = header_value(headers, 'Paystack-Signature')
-    if modern_header.present? && webhook_secret.present?
+    if modern_header.present?
+      return false if webhook_secret.blank?
+
       return verify_timestamped(raw_body, modern_header, webhook_secret, now)
     end
 
