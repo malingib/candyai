@@ -6,6 +6,9 @@ class CandyAI::BillingPlan < ApplicationRecord
   has_many :account_subscriptions, class_name: 'CandyAI::AccountSubscription', dependent: :restrict_with_error
   has_many :invoices, class_name: 'CandyAI::Invoice', dependent: :restrict_with_error
 
+  scope :active, -> { where(active: true) }
+  scope :ordered, -> { order(:position, :name) }
+
   validates :key, :name, presence: true
   validates :key, uniqueness: true, format: { with: /\A[a-z0-9][a-z0-9_-]{1,79}\z/ }
   validates :currency, inclusion: { in: %w[KES USD] }
@@ -19,12 +22,4 @@ class CandyAI::BillingPlan < ApplicationRecord
   def entitlements_must_be_object
     errors.add(:entitlements, 'must be an object') unless entitlements.is_a?(Hash)
   end
-
-  scope :active, -> { where(active: true) }
-  scope :ordered, -> { order(:position, :name) }
-
-  private
-
-  scope :active, -> { where(active: true) }
-  scope :ordered, -> { order(:position, :name) }
 end
