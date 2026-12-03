@@ -94,6 +94,18 @@ class Api::V1::Accounts::CandyAiBillingController < Api::V1::Accounts::BaseContr
     }
   end
 
+  def serialize_invoice_items(invoice)
+    invoice.items.map do |item|
+      {
+        description: item.description,
+        item_type: item.item_type,
+        quantity: item.quantity,
+        unit_amount_minor: item.unit_amount_minor,
+        line_total_minor: item.line_total_minor
+      }
+    end
+  end
+
   def serialize_invoice(invoice)
     {
       id: invoice.id,
@@ -106,15 +118,7 @@ class Api::V1::Accounts::CandyAiBillingController < Api::V1::Accounts::BaseContr
       due_on: invoice.due_on,
       issued_at: invoice.issued_at,
       paid_at: invoice.paid_at,
-      items: invoice.items.map do |item|
-        {
-          description: item.description,
-          item_type: item.item_type,
-          quantity: item.quantity,
-          unit_amount_minor: item.unit_amount_minor,
-          line_total_minor: item.line_total_minor
-        }
-      end
+      items: serialize_invoice_items(invoice)
     }
   end
 end
