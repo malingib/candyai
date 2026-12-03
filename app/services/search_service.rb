@@ -186,9 +186,19 @@ class SearchService
     return query unless query.klass.column_names.include?(column_name.to_s)
 
     column = query.klass.arel_table[column_name]
-    query = query.where(column.gteq(cap_since_time(params[:since]))) if params[:since].present?
-    query = query.where(column.lteq(cap_until_time(params[:until]))) if params[:until].present?
-    query
+    apply_until_filter(apply_since_filter(query, column), column)
+  end
+
+  def apply_since_filter(query, column)
+    return query if params[:since].blank?
+
+    query.where(column.gteq(cap_since_time(params[:since])))
+  end
+
+  def apply_until_filter(query, column)
+    return query if params[:until].blank?
+
+    query.where(column.lteq(cap_until_time(params[:until])))
   end
 
   def cap_since_time(since_param)
