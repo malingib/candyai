@@ -4,43 +4,62 @@ class CandyAI::PreparePaystackCheckout
   INITIALIZATION_TIMEOUT = 5.minutes
 
   def self.call(invoice:)
-    transaction = nil
+    transaction, reused = reserve_checkout(invoice)
+    return transaction if reused
+
+    initialize_checkout(transaction, invoice)
+  rescue CandyAI::PaystackClient::Error => e
+    transaction&.update(status: 'failed', failure_reason: e.message.first(300))
+    raise
+  end
+
+  def self.reserve_checkout(invoice)
     reused = false
-
-    invoice.with_lock do
+    transaction = invoice.with_lock do
       invoice.reload
-      raise ArgumentError, 'invoice is not payable' unless invoice.status == 'issued'
-
-      balance = invoice.balance_minor
-      raise ArgumentError, 'invoice has already been settled' unless balance.positive?
-
+      validate_invoice!(invoice)
       existing = invoice.paystack_transactions.open.order(created_at: :desc).first
       if existing
-        if existing.status == 'initializing' && existing.created_at < INITIALIZATION_TIMEOUT.ago
-          existing.update!(status: 'failed', failure_reason: 'Checkout initialization timed out')
-        elsif existing.amount_minor != balance || existing.currency != invoice.currency
-          raise ArgumentError, 'an earlier checkout needs reconciliation'
-        elsif existing.authorization_url.present?
-          transaction = existing
-          reused = true
-          next
-        else
-          raise ArgumentError, 'checkout is still being initialized'
-        end
+        existing.update!(status: 'failed', failure_reason: 'Checkout initialization timed out') if timed_out?(existing)
+        next reuse_or_reject(existing, invoice) unless existing.status == 'failed'
       end
 
-      transaction = invoice.paystack_transactions.create!(
+      invoice.paystack_transactions.create!(
         account: invoice.account,
         reference: "CANDYAI-#{SecureRandom.uuid}",
-        amount_minor: balance,
+        amount_minor: invoice.balance_minor,
         currency: invoice.currency,
         customer_email: invoice.billing_email_snapshot,
         status: 'initializing'
       )
     end
+    reused = transaction.authorization_url.present?
+    [transaction, reused]
+  end
+  private_class_method :reserve_checkout
 
-    return transaction if reused
+  def self.validate_invoice!(invoice)
+    raise ArgumentError, 'invoice is not payable' unless invoice.status == 'issued'
+    raise ArgumentError, 'invoice has already been settled' unless invoice.balance_minor.positive?
+  end
+  private_class_method :validate_invoice!
 
+  def self.timed_out?(transaction)
+    transaction.status == 'initializing' && transaction.created_at < INITIALIZATION_TIMEOUT.ago
+  end
+  private_class_method :timed_out?
+
+  def self.reuse_or_reject(transaction, invoice)
+    if transaction.amount_minor != invoice.balance_minor || transaction.currency != invoice.currency
+      raise ArgumentError, 'an earlier checkout needs reconciliation'
+    end
+    return transaction if transaction.authorization_url.present?
+
+    raise ArgumentError, 'checkout is still being initialized'
+  end
+  private_class_method :reuse_or_reject
+
+  def self.initialize_checkout(transaction, invoice)
     response = CandyAI::PaystackClient.new.initialize_transaction(
       email: transaction.customer_email,
       amount_minor: transaction.amount_minor,
@@ -54,7 +73,6 @@ class CandyAI::PreparePaystackCheckout
         invoice_number: invoice.invoice_number
       }
     )
-
     transaction.update!(
       status: 'pending',
       authorization_url: response.fetch('authorization_url'),
@@ -62,8 +80,6 @@ class CandyAI::PreparePaystackCheckout
       gateway_response: { initialized: true }
     )
     transaction
-  rescue CandyAI::PaystackClient::Error => e
-    transaction&.update(status: 'failed', failure_reason: e.message.first(300))
-    raise
   end
+  private_class_method :initialize_checkout
 end
