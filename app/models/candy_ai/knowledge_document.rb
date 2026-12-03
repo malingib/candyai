@@ -7,6 +7,7 @@ class CandyAI::KnowledgeDocument < ApplicationRecord
   belongs_to :inbox, optional: true
 
   has_neighbors :embedding
+  has_many :knowledge_chunks, class_name: 'CandyAI::KnowledgeChunk', dependent: :delete_all
 
   SOURCES = %w[text url].freeze
   STATUSES = %w[active archived].freeze
@@ -19,6 +20,7 @@ class CandyAI::KnowledgeDocument < ApplicationRecord
   scope :for_inbox, ->(inbox) { where(inbox: [nil, inbox]) }
 
   before_save :clear_stale_embedding, if: :embedding_source_changed?
+  after_commit :refresh_chunks, on: [:create, :update], if: :chunk_refresh_required?
   after_commit :enqueue_embedding, on: [:create, :update], if: :embedding_refresh_required?
 
   def archive!
@@ -26,6 +28,16 @@ class CandyAI::KnowledgeDocument < ApplicationRecord
   end
 
   private
+
+  def chunk_refresh_required?
+    saved_change_to_content? || saved_change_to_status?
+  end
+
+  def refresh_chunks
+    return knowledge_chunks.delete_all unless status == 'active'
+
+    CandyAI::KnowledgeChunking.refresh!(self)
+  end
 
   def embedding_source_changed?
     will_save_change_to_title? || will_save_change_to_content?
