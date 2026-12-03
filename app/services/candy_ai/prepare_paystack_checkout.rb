@@ -24,11 +24,28 @@ class CandyAI::PreparePaystackCheckout
   def self.reserve_or_reuse(invoice)
     validate_invoice!(invoice)
     existing = invoice.paystack_transactions.open.order(created_at: :desc).first
-    if existing
-      existing.update!(status: 'failed', failure_reason: 'Checkout initialization timed out') if timed_out?(existing)
-      return reuse_or_reject(existing, invoice) unless existing.status == 'failed'
-    end
+    return handle_existing_checkout(existing, invoice) if existing
 
+    create_checkout_transaction(invoice)
+  end
+  private_class_method :reserve_or_reuse
+
+  def self.handle_existing_checkout(existing, invoice)
+    expire_checkout_if_timed_out(existing)
+    return create_checkout_transaction(invoice) if existing.status == 'failed'
+
+    reuse_or_reject(existing, invoice)
+  end
+  private_class_method :handle_existing_checkout
+
+  def self.expire_checkout_if_timed_out(existing)
+    return unless timed_out?(existing)
+
+    existing.update!(status: 'failed', failure_reason: 'Checkout initialization timed out')
+  end
+  private_class_method :expire_checkout_if_timed_out
+
+  def self.create_checkout_transaction(invoice)
     invoice.paystack_transactions.create!(
       account: invoice.account,
       reference: "CANDYAI-#{SecureRandom.uuid}",
@@ -38,7 +55,7 @@ class CandyAI::PreparePaystackCheckout
       status: 'initializing'
     )
   end
-  private_class_method :reserve_or_reuse
+  private_class_method :create_checkout_transaction
 
   def self.validate_invoice!(invoice)
     raise ArgumentError, 'invoice is not payable' unless invoice.status == 'issued'
@@ -74,15 +91,20 @@ class CandyAI::PreparePaystackCheckout
       currency: transaction.currency,
       reference: transaction.reference,
       callback_url: ENV['PAYSTACK_CALLBACK_URL'].presence,
-      metadata: {
-        product: 'candyai',
-        account_id: transaction.account_id,
-        invoice_id: invoice.id,
-        invoice_number: invoice.invoice_number
-      }
+      metadata: checkout_metadata(transaction, invoice)
     )
   end
   private_class_method :initialize_provider_checkout
+
+  def self.checkout_metadata(transaction, invoice)
+    {
+      product: 'candyai',
+      account_id: transaction.account_id,
+      invoice_id: invoice.id,
+      invoice_number: invoice.invoice_number
+    }
+  end
+  private_class_method :checkout_metadata
 
   def self.persist_checkout_response(transaction, response)
     transaction.update!(
