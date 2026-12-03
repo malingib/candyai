@@ -45,7 +45,7 @@ class CandyAI::PaystackClient
     validate_amount!(details[:amount_minor])
     validate_currency!(details[:currency])
     validate_reference!(details[:reference])
-    validate_metadata!(details[:metadata])
+    validate_metadata!(details[:metadata] || {})
   end
 
   def validate_email!(email)
@@ -83,7 +83,7 @@ class CandyAI::PaystackClient
       amount: details[:amount_minor],
       currency: details[:currency].to_s.upcase,
       reference: details[:reference],
-      metadata: details[:metadata]
+      metadata: details[:metadata] || {}
     }
     add_callback_url(payload, details[:callback_url])
     payload
