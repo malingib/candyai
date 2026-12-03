@@ -23,30 +23,6 @@ class V2::ReportBuilder
     {}
   end
 
-  def standard_metric_report
-    case params[:metric]
-    when 'conversations_count' then conversations_count
-    when 'incoming_messages_count' then incoming_messages_count
-    when 'outgoing_messages_count' then outgoing_messages_count
-    when 'resolutions_count' then resolutions_count
-    end
-  end
-
-  def duration_metric_report
-    case params[:metric]
-    when 'avg_first_response_time' then avg_first_response_time
-    when 'avg_resolution_time' then avg_resolution_time
-    when 'reply_time' then reply_time
-    end
-  end
-
-  def bot_metric_report
-    case params[:metric]
-    when 'bot_resolutions_count' then bot_resolutions_count
-    when 'bot_handoffs_count' then bot_handoffs_count
-    end
-  end
-
   # For backward compatible with old report
   def build
     if %w[avg_first_response_time avg_resolution_time reply_time].include?(params[:metric])
@@ -97,6 +73,29 @@ class V2::ReportBuilder
 
   private
 
+  def standard_metric_report
+    case params[:metric]
+    when 'conversations_count' then conversations_count
+    when 'incoming_messages_count' then incoming_messages_count
+    when 'outgoing_messages_count' then outgoing_messages_count
+    when 'resolutions_count' then resolutions_count
+    end
+  end
+
+  def duration_metric_report
+    case params[:metric]
+    when 'avg_first_response_time' then avg_first_response_time
+    when 'avg_resolution_time' then avg_resolution_time
+    when 'reply_time' then reply_time
+    end
+  end
+
+  def bot_metric_report
+    case params[:metric]
+    when 'bot_resolutions_count' then bot_resolutions_count
+    when 'bot_handoffs_count' then bot_handoffs_count
+    end
+  end
 
   def inbox
     @inbox ||= account.inboxes.find(params[:id])
