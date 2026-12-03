@@ -25,7 +25,8 @@ class CandyAI::PaystackSignature
     signatures = fields.filter_map do |field|
       next unless field.start_with?('v1=')
 
-      field.delete_prefix('v1=').split(':', 2).last
+      parts = field.delete_prefix('v1=').split(':', 2)
+      parts.last if parts.length == 2
     end
 
     signed_at = Integer(timestamp, 10)
