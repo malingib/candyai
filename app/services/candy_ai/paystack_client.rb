@@ -20,7 +20,8 @@ class CandyAI::PaystackClient
     raise Error, 'Paystack live mode is disabled' if live_key? && ENV['PAYSTACK_LIVE_MODE_ENABLED'] != 'true'
   end
 
-  def initialize_transaction(details)
+  def initialize_transaction(details = nil, **options)
+    details ||= options
     validate_transaction!(details)
     payload = transaction_payload(details)
     response = request(Net::HTTP::Post, '/transaction/initialize', payload)
