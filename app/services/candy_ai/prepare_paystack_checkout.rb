@@ -15,16 +15,21 @@ class CandyAI::PreparePaystackCheckout
 
   def self.reserve_checkout(invoice)
     reused = false
-    transaction = invoice.with_lock do
-      invoice.reload
-      validate_invoice!(invoice)
-      existing = invoice.paystack_transactions.open.order(created_at: :desc).first
-      if existing
-        existing.update!(status: 'failed', failure_reason: 'Checkout initialization timed out') if timed_out?(existing)
-        next reuse_or_reject(existing, invoice) unless existing.status == 'failed'
-      end
+    transaction = invoice.with_lock { reserve_or_reuse(invoice) }
+    reused = transaction.authorization_url.present?
+    [transaction, reused]
+  end
+  private_class_method :reserve_checkout
 
-      invoice.paystack_transactions.create!(
+  def self.reserve_or_reuse(invoice)
+    validate_invoice!(invoice)
+    existing = invoice.paystack_transactions.open.order(created_at: :desc).first
+    if existing
+      existing.update!(status: 'failed', failure_reason: 'Checkout initialization timed out') if timed_out?(existing)
+      return reuse_or_reject(existing, invoice) unless existing.status == 'failed'
+    end
+
+    invoice.paystack_transactions.create!(
         account: invoice.account,
         reference: "CANDYAI-#{SecureRandom.uuid}",
         amount_minor: invoice.balance_minor,
@@ -32,11 +37,8 @@ class CandyAI::PreparePaystackCheckout
         customer_email: invoice.billing_email_snapshot,
         status: 'initializing'
       )
-    end
-    reused = transaction.authorization_url.present?
-    [transaction, reused]
   end
-  private_class_method :reserve_checkout
+  private_class_method :reserve_or_reuse
 
   def self.validate_invoice!(invoice)
     raise ArgumentError, 'invoice is not payable' unless invoice.status == 'issued'
@@ -60,7 +62,13 @@ class CandyAI::PreparePaystackCheckout
   private_class_method :reuse_or_reject
 
   def self.initialize_checkout(transaction, invoice)
-    response = CandyAI::PaystackClient.new.initialize_transaction({
+    response = initialize_provider_checkout(transaction, invoice)
+    persist_checkout_response(transaction, response)
+  end
+  private_class_method :initialize_checkout
+
+  def self.initialize_provider_checkout(transaction, invoice)
+    CandyAI::PaystackClient.new.initialize_transaction({
       email: transaction.customer_email,
       amount_minor: transaction.amount_minor,
       currency: transaction.currency,
@@ -73,6 +81,10 @@ class CandyAI::PreparePaystackCheckout
         invoice_number: invoice.invoice_number
       }
     })
+  end
+  private_class_method :initialize_provider_checkout
+
+  def self.persist_checkout_response(transaction, response)
     transaction.update!(
       status: 'pending',
       authorization_url: response.fetch('authorization_url'),
@@ -81,5 +93,5 @@ class CandyAI::PreparePaystackCheckout
     )
     transaction
   end
-  private_class_method :initialize_checkout
+  private_class_method :persist_checkout_response
 end
