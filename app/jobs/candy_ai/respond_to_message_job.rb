@@ -98,12 +98,18 @@ class CandyAI::RespondToMessageJob < ApplicationJob
         content_type: 'text',
         sender_type: 'AgentBot',
         sender_id: bot_id,
+        source_id: response_source_id(source_message),
+        preserve_waiting_since: response_kind == 'handoff',
         content_attributes: {
           'candy_ai_source_message_id' => source_message.id,
           'candy_ai_response_kind' => response_kind
         }
       }
     ).perform
+  end
+
+  def response_source_id(source_message)
+    "candyai:response:#{source_message.id}"
   end
 
   def log_handoff(conversation, result)
@@ -149,14 +155,21 @@ class CandyAI::RespondToMessageJob < ApplicationJob
   def latest_customer_message?(conversation, message)
     latest_message_id = conversation.messages
                                     .where(message_type: 'incoming', private: false)
-                                    .order(created_at: :desc, id: :desc)
+                                    .reorder(created_at: :desc, id: :desc)
                                     .limit(1)
                                     .pick(:id)
     latest_message_id == message.id
   end
 
   def response_already_delivered?(conversation, message)
-    conversation.messages.where(message_type: 'outgoing', sender_type: 'AgentBot', sender_id: bot_id)
-                .exists?(["content_attributes ->> 'candy_ai_source_message_id' = ?", message.id.to_s])
+    responses = conversation.messages.where(
+      message_type: 'outgoing',
+      sender_type: 'AgentBot',
+      sender_id: bot_id
+    )
+
+    responses.where(source_id: response_source_id(message))
+             .or(responses.where("content_attributes::jsonb ->> 'candy_ai_source_message_id' = ?", message.id.to_s))
+             .exists?
   end
 end
